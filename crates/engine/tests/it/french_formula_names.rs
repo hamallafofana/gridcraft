@@ -121,7 +121,7 @@ const SAME_IN_FRENCH: &[&str] = &[
 
 #[test]
 fn every_known_function_has_a_french_name() {
-    let table = FormulaLocale::Fr.function_table();
+    let table = FormulaLocale::Fr.aliases();
     let has = |name: &str| table.iter().any(|(en, _)| en.eq_ignore_ascii_case(name)) || SAME_IN_FRENCH.iter().any(|n| n.eq_ignore_ascii_case(name));
     let mut missing: Vec<String> = gridcraft_functions::all()
         .iter()
@@ -136,7 +136,7 @@ fn every_known_function_has_a_french_name() {
 
 #[test]
 fn names_spelled_alike_have_no_french_row() {
-    let table = FormulaLocale::Fr.function_table();
+    let table = FormulaLocale::Fr.aliases();
     for name in SAME_IN_FRENCH {
         assert!(!table.iter().any(|(en, _)| en.eq_ignore_ascii_case(name)), "{name} is in both lists");
     }

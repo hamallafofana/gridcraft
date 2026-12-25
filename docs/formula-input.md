@@ -28,6 +28,13 @@ spellings (`#VALEUR!`, `#NOM?`, `#NOMBRE!`, `#NUL!`, `#PROPAGATION!`, `#CHARGEME
 the English spellings are still accepted. A function passed by name (`GROUPER.PAR(…;SOMME)`) is
 translated too. Stored formulas and XLSX stay canonical English. `crates/engine/tests/it/french_formula_names.rs`
 checks that every registered function has a French row or is listed as spelled alike.
+**Polish** (`FormulaLocale::Pl`, selected by the Polish interface language) follows Polish Excel:
+434 Polish function names (`SUMA`, `JEŻELI`, `WYSZUKAJ.PIONOWO`, `X.WYSZUKAJ`…; the other
+functions keep their English names there too, e.g. `MAX`, `COS`, `LET`), `PRAWDA`/`FAŁSZ`, the
+same separators as Spanish, Polish error values (`#DZIEL/0!`, `#N/D`, `#ARG!`, `#ROZLANIE!`…) and
+table specifiers with `;` between parts (`Tabela1[[#Nagłówki];[Kwota]]`). English names and
+error values typed in Polish mode are accepted. Cell values (`TRUE`, `#DIV/0!` in the grid) are
+still shown in English, as in Spanish.
 
 The cell editor, formula bar, Show Formulas, autocomplete, the Formula ribbon, Insert Function, and argument hints
 use the selected formula language. Common Spanish function help is translated; functions

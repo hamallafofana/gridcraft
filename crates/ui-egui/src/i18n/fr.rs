@@ -3,6 +3,8 @@
 /// Returns the French translation for `text`, or `None` so callers fall back to English.
 pub(super) fn translate(text: &str) -> Option<&'static str> {
     Some(match text {
+        "Linear Trend" => "Tendance linéaire",
+        "Growth Trend" => "Tendance géométrique",
         "Diagram" => "Diagramme",
         "Decorative Text" => "Texte décoratif",
         "Different First Page" => "Première page différente",
@@ -306,12 +308,16 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Automate" => "Automatiser",
         "Table Design" => "Création de tableau",
         "Chart Design" => "Création de graphique",
+        "Pareto" => "Pareto",
+        "Cumulative %" => "% cumulé",
         "Ready" => "Prêt",
         "Enter" => "Entrée",
         "Edit" => "Modifier",
         "Point" => "Point",
         "Calculate" => "Calculer",
         "Select destination and press Enter or choose Paste" => "Sélectionnez la destination et appuyez sur Entrée ou choisissez Coller",
+        "Extend Selection" => "Étendre la sélection",
+        "Add or Remove Selection" => "Ajouter ou supprimer la sélection",
         "General" => "Standard",
         "Number" => "Nombre",
         "Currency" => "Monétaire",
@@ -375,6 +381,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Maximize" => "Agrandir",
         "Restore Down" => "Restaurer",
         "Close" => "Fermer",
+        "Exit" => "Quitter",
         "Options" => "Options",
         "Account" => "Compte",
         "Product Information" => "Informations sur le produit",
@@ -387,6 +394,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Recent" => "Récent",
         "No recent workbooks yet." => "Aucun classeur récent pour le moment.",
         "More workbooks" => "Plus de classeurs",
+        "More entries not shown" => "D'autres éléments ne sont pas affichés",
         "Modified" => "Modifié",
         "Not available" => "Indisponible",
         "Just now" => "À l'instant",
@@ -428,6 +436,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Save the workbook under another name or in another folder." => "Enregistrer le classeur sous un autre nom ou dans un autre dossier.",
         "Print Active Sheets" => "Imprimer les feuilles actives",
         "Print Entire Workbook" => "Imprimer tout le classeur",
+        "Print Selection" => "Imprimer la sélection",
         "Fit Sheet on One Page" => "Ajuster la feuille sur une page",
         "Page Setup…" => "Mise en page…",
         "Page {page} of {pages}" => "Page {page} sur {pages}",
@@ -2248,6 +2257,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "New Macro" => "Nouvelle macro",
         "Collapse dialog" => "Réduire la boîte de dialogue",
         "Expand dialog" => "Développer la boîte de dialogue",
+        "There's a problem with this formula: “{formula}”. At character {position}, use “{separator}” between function arguments." => {
+            "Cette formule contient une erreur : « {formula} ». Au caractère {position}, utilisez « {separator} » entre les arguments de la fonction."
+        }
+        "There's a problem with this formula: “{formula}”. Check the formula near character {position}." => {
+            "Cette formule contient une erreur : « {formula} ». Vérifiez-la autour du caractère {position}."
+        }
         "Reset All" => "Réinitialiser tout",
         "Load/Save" => "Charger/Enregistrer",
         "Model Range:" => "Plage du modèle :",
@@ -2308,6 +2323,12 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Formatting columns isn't allowed on this protected sheet (Review › Unprotect Sheet)." => {
             "La mise en forme des colonnes n'est pas autorisée sur cette feuille protégée (Révision › Ôter la protection de la feuille)."
         }
+        "This workbook has a PivotTable with a Distinct Count value field. In the .xlsx file it is stored as a plain Count plus a marker that only GridCraft reads, so Excel's Refresh turns it into a plain count." => {
+            "Ce classeur contient un tableau croisé dynamique avec un champ de valeur « Nombre distinct ». Dans le fichier .xlsx, il est enregistré comme un simple Nombre, avec un marqueur que seul GridCraft lit ; Actualiser dans Excel le transforme en simple nombre."
+        }
+        "Distinct Count" => "Nombre distinct",
+        "Summarize by Distinct Count" => "Synthétiser par nombre distinct",
+        "A calculated field can't use Distinct Count." => "Un champ calculé ne peut pas utiliser « Nombre distinct ».",
         "My list has headers" => "Mes données ont des en-têtes",
         "Add Level" => "Ajouter un niveau",
         "Delete Level" => "Supprimer le niveau",
@@ -2421,6 +2442,27 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "\\@char has non-numeric argument {argument}" => "\\@char a un argument non numérique {argument}",
         "\\@char with invalid code point {code}" => "\\@char avec un point de code non valide {code}",
         "Invalid environment name character: {character}" => "Caractère non valide dans le nom d'environnement : {character}",
+        // Conditional formatting: colour scales.
+        "New Formatting Rule" => "Nouvelle règle de mise en forme",
+        "Edit Formatting Rule" => "Modifier la règle de mise en forme",
+        "Select a Rule Type" => "Sélectionner un type de règle",
+        "Edit the Rule Description" => "Modifier la description de la règle",
+        "Format all cells based on their values" => "Mettre en forme toutes les cellules en fonction de leurs valeurs",
+        "Format only cells that contain" => "Mettre en forme uniquement les cellules qui contiennent",
+        "Format only top or bottom ranked values" => "Mettre en forme uniquement les valeurs classées en haut ou en bas",
+        "Format only values that are above or below average" => "Mettre en forme uniquement les valeurs supérieures ou inférieures à la moyenne",
+        "Format only unique or duplicate values" => "Mettre en forme uniquement les valeurs uniques ou en double",
+        "Use a formula to determine which cells to format" => "Utiliser une formule pour déterminer pour quelles cellules le format sera appliqué",
+        "This rule type isn't available yet." => "Ce type de règle n'est pas encore disponible.",
+        "Format Style:" => "Style de mise en forme :",
+        "2-Color Scale" => "Échelle à 2 couleurs",
+        "3-Color Scale" => "Échelle à 3 couleurs",
+        "Midpoint" => "Point milieu",
+        "Lowest value" => "Valeur la plus basse",
+        "Highest value" => "Valeur la plus haute",
+        "Percentile" => "Centile",
+        "More Rules…" => "Autres règles…",
+        // Conditional formatting: the formatting presets the rule editor offers.
         _ => return None,
     })
 }

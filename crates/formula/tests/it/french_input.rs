@@ -72,7 +72,7 @@ fn french_names_that_are_english_names_of_other_functions_follow_french_excel() 
 
 #[test]
 fn french_table_is_unambiguous() {
-    let table = FR.function_table();
+    let table = FR.aliases();
     let same = |a: &str, b: &str| a.eq_ignore_ascii_case(b);
     for (i, (en, fr)) in table.iter().enumerate() {
         for (en2, fr2) in table.iter().skip(i + 1) {

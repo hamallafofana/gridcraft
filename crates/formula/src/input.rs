@@ -11,6 +11,7 @@ pub enum FormulaLocale {
     En,
     Es,
     Fr,
+    Pl,
 }
 
 const SPANISH: &[(&str, &str)] = &[
@@ -31,6 +32,8 @@ const SPANISH: &[(&str, &str)] = &[
     ("TRUE", "VERDADERO"),
     ("FALSE", "FALSO"),
 ];
+
+mod pl;
 
 /// Excel's French function names (unaccented, as Excel spells them). Two aliases are also the
 /// English name of another function, as in French Excel: `TRIM` is MIRR (TRIM is `SUPPRESPACE`)
@@ -471,12 +474,117 @@ const FRENCH_ERRORS: &[(CellError, &str)] = &[
 ];
 
 impl FormulaLocale {
-    /// `(canonical English, localized)` function names; names absent from it are spelled alike.
-    pub fn function_table(self) -> &'static [(&'static str, &'static str)] {
+    /// `(English, localized)` function names; functions not listed keep their English name.
+    pub fn aliases(self) -> &'static [(&'static str, &'static str)] {
         match self {
             Self::En => &[],
             Self::Es => SPANISH,
             Self::Fr => FRENCH,
+            Self::Pl => pl::FUNCTIONS,
+        }
+    }
+    /// Localized error values, shown and accepted (Spanish keeps the English spellings).
+    fn error_names(self) -> &'static [(CellError, &'static str)] {
+        match self {
+            Self::Fr => FRENCH_ERRORS,
+            Self::Pl => pl::ERRORS,
+            Self::En | Self::Es => &[],
+        }
+    }
+    fn table_items(self) -> &'static [(&'static str, &'static str)] {
+        if self == Self::Pl { pl::TABLE_ITEMS } else { &[] }
+    }
+    pub fn error_name(self, error: CellError) -> &'static str {
+        self.error_names().iter().find(|(e, _)| *e == error).map(|(_, local)| *local).unwrap_or(error.as_str())
+    }
+    /// The error literal `src` starts with in this locale and its length in chars. English
+    /// spellings stay accepted, as English function names do.
+    pub fn error_prefix(self, src: &str) -> Option<(CellError, usize)> {
+        let aliases = if self == Self::Pl { pl::ERROR_ALIASES } else { &[] };
+        let localized = aliases.iter().chain(self.error_names()).map(|(e, t)| (*e, *t));
+        localized.chain(CellError::ALL.iter().map(|e| (*e, e.as_str()))).find_map(|(e, t)| {
+            let len = t.chars().count();
+            let head: String = src.chars().take(len).collect();
+            crate::same_name(&head, t).then_some((e, len))
+        })
+    }
+    /// Converts the inside of a structured reference (`#Dane`, `[#Nagłówki];[Kol]`) to canonical
+    /// syntax (`display` false) or to this locale: the `#` specifiers and the separator between
+    /// bracketed parts. Column names are left alone.
+    pub fn table_reference(self, body: &str, display: bool) -> String {
+        let items = self.table_items();
+        if items.is_empty() {
+            return body.to_string();
+        }
+        let swap = |item: &str| -> Option<&'static str> {
+            let item = item.trim();
+            items
+                .iter()
+                .find(|(en, local)| crate::same_name(item, if display { en } else { local }))
+                .map(|(en, local)| if display { *local } else { *en })
+        };
+        if let Some(whole) = swap(body) {
+            return whole.to_string();
+        }
+        let (from, to) = if display { (',', self.list_separator()) } else { (self.list_separator(), ',') };
+        // A bare column holding the local separator (`[Kwota;netto]`) gets brackets, or entering
+        // it again would split it in two.
+        if display && !body.contains('[') && body.contains(to) {
+            return match body.strip_prefix('@') {
+                Some(column) => format!("@[{column}]"),
+                None => format!("[{body}]"),
+            };
+        }
+        let mut out = String::with_capacity(body.len());
+        let mut part = String::new();
+        let mut depth = 0usize;
+        let mut chars = body.chars();
+        while let Some(c) = chars.next() {
+            match c {
+                // `'` escapes the next character in column names.
+                '\'' => {
+                    let target = if depth > 0 { &mut part } else { &mut out };
+                    target.push(c);
+                    if let Some(n) = chars.next() {
+                        target.push(n);
+                    }
+                }
+                '[' => {
+                    depth += 1;
+                    if depth == 1 {
+                        part.clear();
+                    } else {
+                        part.push(c);
+                    }
+                }
+                ']' if depth > 0 => {
+                    depth -= 1;
+                    if depth == 0 {
+                        out.push('[');
+                        out.push_str(swap(&part).unwrap_or(&part));
+                        out.push(']');
+                    } else {
+                        part.push(c);
+                    }
+                }
+                _ if depth > 0 => part.push(c),
+                c if c == from => out.push(to),
+                c => out.push(c),
+            }
+        }
+        if depth > 0 {
+            // Unbalanced: the parser reports it on the original text.
+            return body.to_string();
+        }
+        out
+    }
+    /// The localized spellings of TRUE and FALSE.
+    fn boolean_names(self) -> (&'static str, &'static str) {
+        match self {
+            Self::En => ("TRUE", "FALSE"),
+            Self::Es => ("VERDADERO", "FALSO"),
+            Self::Fr => ("VRAI", "FAUX"),
+            Self::Pl => ("PRAWDA", "FAŁSZ"),
         }
     }
     pub fn list_separator(self) -> char {
@@ -488,27 +596,16 @@ impl FormulaLocale {
     pub fn array_column_separator(self) -> char {
         match self {
             Self::En => ',',
-            Self::Es => '\\',
+            Self::Es | Self::Pl => '\\',
             // French Excel writes `{1.2;3.4}`: the decimal comma frees the dot.
             Self::Fr => '.',
         }
     }
     pub fn function_name(self, canonical: &str) -> &str {
-        self.function_table().iter().find(|(en, _)| en.eq_ignore_ascii_case(canonical)).map(|(_, local)| *local).unwrap_or(canonical)
+        self.aliases().iter().find(|(en, _)| en.eq_ignore_ascii_case(canonical)).map(|(_, local)| *local).unwrap_or(canonical)
     }
     pub fn canonical_name(self, localized: &str) -> &str {
-        self.function_table().iter().find(|(_, local)| local.eq_ignore_ascii_case(localized)).map(|(en, _)| *en).unwrap_or(localized)
-    }
-    /// Localized error literals; unlisted errors keep their canonical spelling.
-    pub(crate) fn errors(self) -> &'static [(CellError, &'static str)] {
-        match self {
-            Self::Fr => FRENCH_ERRORS,
-            Self::En | Self::Es => &[],
-        }
-    }
-    /// The error spelling used when displaying a formula in this language.
-    pub fn error_name(self, error: CellError) -> &'static str {
-        self.errors().iter().find(|(e, _)| *e == error).map_or(error.as_str(), |(_, name)| *name)
+        self.aliases().iter().find(|(_, local)| crate::same_name(local, localized)).map(|(en, _)| *en).unwrap_or(localized)
     }
 }
 
@@ -569,21 +666,30 @@ pub fn print_input(expr: &Expr, locale: FormulaLocale, known_name: impl Fn(&str)
                 array_depth = array_depth.saturating_sub(1);
                 out.push_str(text);
             }
-            Tok::Error(e) => out.push_str(locale.error_name(e)),
             Tok::Number(_) => out.push_str(&text.replace('.', &locale.decimal_separator().to_string())),
             Tok::Comma => out.push(if array_depth > 0 { locale.array_column_separator() } else { locale.list_separator() }),
+            Tok::Error(e) => out.push_str(locale.error_name(e)),
+            Tok::Struct(body) => {
+                out.push('[');
+                out.push_str(&locale.table_reference(&body, true));
+                out.push(']');
+            }
             _ => out.push_str(text),
         }
     }
     Ok(out)
 }
 
-/// `VERDADERO`/`VRAI` → `true`: only the locale's boolean aliases, never the English words.
 pub(crate) fn boolean_alias(name: &str, locale: FormulaLocale) -> Option<bool> {
-    match locale.function_table().iter().find(|(_, local)| local.eq_ignore_ascii_case(name)) {
-        Some(("TRUE", _)) => Some(true),
-        Some(("FALSE", _)) => Some(false),
-        _ => None,
+    let (truth, falsity) = locale.boolean_names();
+    if locale == FormulaLocale::En {
+        None
+    } else if crate::same_name(name, truth) {
+        Some(true)
+    } else if crate::same_name(name, falsity) {
+        Some(false)
+    } else {
+        None
     }
 }
 
@@ -637,7 +743,8 @@ fn normalize(
     let bound = |name: &str, bindings: &Bindings| bindings.contains(name) || known_name(name);
     match expr {
         Expr::Bool(value) if display => {
-            let alias = locale.function_name(if *value { "TRUE" } else { "FALSE" });
+            let (truth, falsity) = locale.boolean_names();
+            let alias = if *value { truth } else { falsity };
             if !bound(alias, bindings) {
                 *expr = Expr::Name(alias.into());
             }
