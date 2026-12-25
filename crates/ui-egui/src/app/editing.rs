@@ -186,6 +186,12 @@ impl SheetApp {
             self.message = Some(("GridCraft".into(), m));
             return true;
         }
+        // `12,50 €` is recorded as the number 12.5 and the euro format it brings.
+        let num_fmt = self
+            .session
+            .active()
+            .filter(|_| !listed)
+            .and_then(|d| gridcraft_engine::core::parse::typed_currency_format(&text, d.wb.date_system, ed.numbers?));
         let text = match self
             .session
             .active()
@@ -233,10 +239,16 @@ impl SheetApp {
             });
         let r = if unchanged {
             Ok(json!({}))
-        } else if fill_selection {
-            self.session.run("range.fill", json!({"input": text}))
         } else {
-            self.session.run("cell.set", json!({"cell": ed.cell.a1(), "input": text, "array": array}))
+            let (command, mut params) = if fill_selection {
+                ("range.fill", json!({"input": text}))
+            } else {
+                ("cell.set", json!({"cell": ed.cell.a1(), "input": text, "array": array}))
+            };
+            if let (Some(code), Some(p)) = (num_fmt, params.as_object_mut()) {
+                p.insert("numFmt".into(), code.into());
+            }
+            self.session.run(command, params)
         };
         match r {
             Ok(_) => {
@@ -714,8 +726,10 @@ mod regional_number_tests {
             ("03/04/2027", Value::Number(day(2027, 4, 3)), "03/04/2027"),
             ("15/03/27", Value::Number(day(2027, 3, 15)), "15/03/2027"),
             ("12,5", Value::Number(12.5), "12,5"),
-            // The amount is kept as a plain number (see `canonical_typed_input`).
-            ("12,50 €", Value::Number(12.5), "12,5"),
+            ("12,50 €", Value::Number(12.5), "12,50 €"),
+            ("1500€", Value::Number(1500.0), "1 500 €"),
+            ("-3 €", Value::Number(-3.0), "-3 €"),
+            ("12,50 $", Value::text("12,50 $"), "12,50 $"),
             ("-1,5", Value::Number(-1.5), "-1,5"),
             ("20%", Value::Number(0.2), "20%"),
             ("=SOMME(1,5;2)", Value::Number(3.5), "3,5"),
@@ -726,8 +740,26 @@ mod regional_number_tests {
             assert!(app.commit_edit(0, 0, false, false), "{typed}: {:?}", app.message);
             assert_eq!(a1(&app), value, "{typed}");
             let doc = app.session.doc().unwrap();
-            assert_eq!(gridcraft_engine::display::cell_text(&doc.wb, doc.wb.active().unwrap(), CellRef::new(0, 0)), shown, "{typed}");
+            assert_eq!(
+                gridcraft_engine::display::cell_text(&doc.wb, doc.wb.active().unwrap(), CellRef::new(0, 0)).replace(['\u{a0}', '\u{202f}'], " "),
+                shown,
+                "{typed}"
+            );
         }
+        // A cell that already has a format keeps it, and Ctrl+Enter fills the format too.
+        let text = |app: &SheetApp, row| {
+            let doc = app.session.doc().unwrap();
+            gridcraft_engine::display::cell_text(&doc.wb, doc.wb.active().unwrap(), CellRef::new(row, 0))
+        };
+        app.run("edit.clearAll", json!({"range": "A1"})).unwrap();
+        app.run("home.numberFormat", json!({"range": "A1", "code": "0.000"})).unwrap();
+        app.begin_edit(Some("12,50 €".into()), false);
+        assert!(app.commit_edit(0, 0, false, false));
+        assert_eq!(text(&app, 0), "12,500");
+        app.run("selection.set", json!({"range": "A2:A3"})).unwrap();
+        app.begin_edit(Some("7 €".into()), false);
+        assert!(app.commit_edit(0, 0, false, true));
+        assert_eq!([text(&app, 1), text(&app, 2)], ["7 €", "7 €"]);
     }
 
     #[test]

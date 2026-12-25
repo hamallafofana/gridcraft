@@ -128,6 +128,16 @@ pub fn canonical_typed_input(input: &str, sys: DateSystem, region: &Region) -> O
     (canonical_number_input(input, &EN_US).is_some() || (digits_only && matches!(us.value, Value::Number(_)))).then(|| format!("'{input}"))
 }
 
+/// The currency format an amount typed in `region`'s own currency brings (`12,50 €` in fr-FR), which
+/// the plain number of [`canonical_typed_input`] can't carry. `None` for `$`, whose canonical spelling
+/// keeps the symbol, and for anything that isn't such an amount.
+pub fn typed_currency_format(input: &str, sys: DateSystem, region: &Region) -> Option<&'static str> {
+    if region.currency == EN_US.currency || input.starts_with(['\'', '=']) {
+        return None;
+    }
+    parse_input_in(input, sys, region).format.filter(|f| [region.currency_format, region.currency_format_int].contains(f))
+}
+
 /// The automatic formats a typed date or time gets, by kind.
 const DATE_FORMATS: [&str; 5] = ["m/d/yyyy", "yyyy-mm-dd", "d-mmm-yy", "d-mmm", "mmm-yy"];
 const TIME_FORMATS: [&str; 4] = ["h:mm", "h:mm:ss", "h:mm AM/PM", "h:mm:ss AM/PM"];

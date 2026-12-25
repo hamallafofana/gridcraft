@@ -181,6 +181,18 @@ pub(crate) fn check_arg_counts(expr: &gridcraft_formula::Expr) -> Result<()> {
     }
 }
 
+/// Gives an entered number the format its typed spelling brought (`numFmt`), where the cell is
+/// General, as `$5` brings its own.
+fn bring_format(cell: &mut Option<Cell>, num_fmt: Option<&str>, wb: &mut gridcraft_model::Workbook) {
+    if let (Some(code), Some(c)) = (num_fmt, cell.as_mut())
+        && c.formula.is_none()
+        && matches!(c.value, Value::Number(_))
+        && wb.styles.get(c.style).num_fmt.as_str() == "General"
+    {
+        c.style = wb.styles.derive(c.style, |s| s.num_fmt = gridcraft_model::NumFmt::new(code));
+    }
+}
+
 pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let at = match cell_param_on(s, p, "cell", sheet)? {
@@ -190,6 +202,7 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
     // Both spellings take a string, number or boolean, as typed (#697).
     let input = p.get("input").or_else(|| p.get("value")).map(json_to_input).ok_or_else(|| bad("cell.set", "missing `input` (or `value`)"))?;
     let array = bool_param(p, "array").unwrap_or(false);
+    let num_fmt = str_param(p, "numFmt").map(str::to_string);
     let d = s.doc()?;
     if let Some(sh) = d.wb.sheet(sheet)
         && sh.is_protected()
@@ -268,7 +281,8 @@ pub(super) fn cell_set(s: &mut Session, p: &Json) -> Result<Json> {
             }
             return Ok(Json::Null);
         }
-        let cell = input_to_cell(&input, sheet, at, &mut cx.wb)?;
+        let mut cell = input_to_cell(&input, sheet, at, &mut cx.wb)?;
+        bring_format(&mut cell, num_fmt.as_deref(), &mut cx.wb);
         let sh = cx.sheet_mut(sheet)?;
         match cell {
             Some(c) => sh.set_cell(at, c),
@@ -437,6 +451,7 @@ pub(super) fn range_fill(s: &mut Session, p: &Json) -> Result<Json> {
     let sheet = target_sheet(s, p)?;
     let ranges = target_ranges(s, p)?;
     let input = str_param(p, "input").unwrap_or("").to_string();
+    let num_fmt = str_param(p, "numFmt").map(str::to_string);
     let origin = s.doc()?.selection.active;
     edit(s, |cx| {
         cx.entry = true;
@@ -457,7 +472,8 @@ pub(super) fn range_fill(s: &mut Session, p: &Json) -> Result<Json> {
                 let base = match by_style.get(&style) {
                     Some(c) => c.clone(),
                     None => {
-                        let c = input_to_cell(&input, sheet, at, &mut cx.wb)?;
+                        let mut c = input_to_cell(&input, sheet, at, &mut cx.wb)?;
+                        bring_format(&mut c, num_fmt.as_deref(), &mut cx.wb);
                         by_style.insert(style, c.clone());
                         c
                     }
