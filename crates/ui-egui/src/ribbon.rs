@@ -94,16 +94,22 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui) {
                             let ul = Rect::from_center_size(pos2(r.center().x, r.bottom() - 3.0), vec2(tw.clamp(20.0, 40.0), 3.0));
                             ui.painter().rect_filled(ul, 1.5, t.accent);
                         }
+                        // As in Excel: one click on the open tab does nothing, a double click collapses
+                        // the ribbon. The first click of a double click on a collapsed ribbon opens it,
+                        // so the second must not close it again.
+                        let opened = egui::Id::new("ribbon-opened-by-click");
                         if resp.clicked() {
-                            if active && !collapsed {
-                                app.ui.ribbon_collapsed = true;
-                            } else {
-                                app.ui.ribbon_tab = tab.to_string();
-                                app.ui.ribbon_collapsed = false;
+                            if collapsed {
+                                let now = ui.input(|i| i.time);
+                                ui.data_mut(|d| d.insert_temp(opened, now));
                             }
+                            app.ui.ribbon_tab = tab.to_string();
+                            app.ui.ribbon_collapsed = false;
                         }
                         if resp.double_clicked() {
-                            app.ui.ribbon_collapsed = !collapsed;
+                            let now = ui.input(|i| i.time);
+                            let just_opened = ui.data(|d| d.get_temp::<f64>(opened)).is_some_and(|at| now - at < 1.0);
+                            app.ui.ribbon_collapsed = active && !just_opened;
                         }
                         if app.keytips.prefix() == Some("")
                             && let Some(sequence) = keytip_table::tab_sequence(tab)
