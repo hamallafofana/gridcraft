@@ -2,6 +2,8 @@ use super::items::{Acc, ByValue, FieldItems, build_tree, collect_siblings, date_
 use super::output::{
     AggMap, CellKind, ColKind, ColSpec, Ctx, Grid, Line, LineKind, Output, RowKind, ValSrc, caption, data_cols_exceed_sheet, flatten_cols,
 };
+use gridcraft_core::captions::Captions;
+
 use super::{
     CalcSet, CellError, CellRef, HashMap, HashSet, MAX_AXIS_FIELDS, MAX_COLS, MAX_INDEXED_CELLS, MAX_VALUE_FIELDS, PivotDataCell, PivotDateGroup,
     PivotField, PivotFilter, PivotFunc, PivotItemRef, PivotLayout, PivotShowAs, PivotTable, PivotValue, Source, Value, Workbook, read_source,
@@ -205,6 +207,7 @@ struct HeaderInput<'a> {
     data_caption: Option<&'a str>,
     col_caption: Option<&'a str>,
     grand_caption: &'a str,
+    own: &'static Captions,
     classic: bool,
     show_values_row: bool,
 }
@@ -229,6 +232,7 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
         data_caption,
         col_caption,
         grand_caption,
+        own,
         classic,
         show_values_row,
     } = input;
@@ -238,12 +242,12 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
             return;
         }
         if compact {
-            g.set(r, 0, Value::text(row_caption.unwrap_or("Row Labels")), CellKind::Header, 0, None);
+            g.set(r, 0, Value::text(row_caption.unwrap_or(own.row_labels)), CellKind::Header, 0, None);
         } else {
             // One column per row field, Σ Values (its caption, "Values" by default) at its place.
             let mut names: Vec<&str> = row_fields.iter().map(|f| f.header()).collect();
             if let Some(p) = vpos {
-                names.insert(p.min(names.len()), data_caption.unwrap_or("Values"));
+                names.insert(p.min(names.len()), data_caption.unwrap_or(own.values));
             }
             for (i, name) in names.into_iter().enumerate() {
                 g.set(r, i, Value::text(name), CellKind::Header, 0, None);
@@ -260,17 +264,17 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
         }
         if !compact && k > 1 && !on_rows && show_values_row && headers_on {
             let r = g.push_row(RowKind::Header)?;
-            g.set(r, l, Value::text(data_caption.unwrap_or("Values")), CellKind::Header, 0, None);
+            g.set(r, l, Value::text(data_caption.unwrap_or(own.values)), CellKind::Header, 0, None);
         }
         let r = g.push_row(RowKind::Header)?;
         row_header(g, r);
         for (j, (_, vi)) in data_cols.iter().enumerate() {
             match vi {
                 Some(vi) => {
-                    let caption = if classic { "Total".to_string() } else { val_name(*vi) };
+                    let caption = if classic { own.total.to_string() } else { val_name(*vi) };
                     g.set(r, l + j, Value::text(caption), CellKind::Header, 0, None);
                 }
-                None if on_rows => g.set(r, l + j, Value::text("Total"), CellKind::Header, 0, None),
+                None if on_rows => g.set(r, l + j, Value::text(own.total), CellKind::Header, 0, None),
                 None => {}
             }
         }
@@ -281,7 +285,7 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
         }
         if headers_on {
             let caption = if compact {
-                col_caption.unwrap_or("Column Labels").to_string()
+                col_caption.unwrap_or(own.column_labels).to_string()
             } else {
                 col_fields.first().map(|f| f.header().to_string()).unwrap_or_default()
             };
@@ -316,8 +320,8 @@ fn write_headers(g: &mut Grid, input: HeaderInput<'_>) -> Result<(), String> {
                     let lv = spec.path.len().saturating_sub(1);
                     let label = spec.path.last().and_then(|it| col_items.get(lv).map(|fi| fi.shown_label(*it))).unwrap_or_default();
                     let text = match vi {
-                        Some(vi) if k > 1 => caption(&label, &val_name(*vi)),
-                        _ => caption(&label, "Total"),
+                        Some(vi) if k > 1 => caption(own, &label, &val_name(*vi)),
+                        _ => caption(own, &label, own.total),
                     };
                     g.set(first_level + lv, c, Value::text(text), CellKind::ColLabel, 0, None);
                 }
@@ -668,9 +672,10 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
     collect_siblings(&row_tree, &mut Vec::new(), &mut siblings);
     let level0: Vec<u32> = row_tree.iter().map(|n| n.item).collect();
 
+    let own = wb.region.captions();
     let val_names: Vec<String> = vals.iter().map(|(_, v)| v.name.clone()).collect();
-    let grand_caption = pt.grand_total_caption.as_deref().unwrap_or("Grand Total");
-    let ctx = Ctx { pt, rows: row_fields.clone(), row_items, row_fmts: row_fmts.clone(), vpos, val_names: val_names.clone() };
+    let grand_caption = pt.grand_total_caption.as_deref().unwrap_or(own.grand_total);
+    let ctx = Ctx { pt, rows: row_fields.clone(), row_items, row_fmts: row_fmts.clone(), vpos, val_names: val_names.clone(), own };
     let mut lines: Vec<Line> = Vec::new();
     if row_levels == 0 {
         lines.push(Line { kind: LineKind::Item(false), leaf: true, path: vec![], values: true, labels: vec![], vi: None });
@@ -731,9 +736,9 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
         let r = g.push_row(RowKind::Filter)?;
         let name = src.headers.get(*c).cloned().unwrap_or_default();
         let shown = match &f.selected {
-            None => "(All)".to_string(),
+            None => own.all.to_string(),
             Some(v) if v.len() == 1 => v.first().cloned().unwrap_or_default(),
-            Some(_) => "(Multiple Items)".to_string(),
+            Some(_) => own.multiple_items.to_string(),
         };
         g.set(r, 0, Value::text(name), CellKind::Filter, 0, None);
         g.set(r, 1, Value::text(shown), CellKind::Filter, 0, None);
@@ -745,7 +750,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
 
     if empty {
         let r = g.push_row(RowKind::Placeholder)?;
-        g.set(r, 0, Value::text(format!("{} — choose fields", pt.name)), CellKind::Placeholder, 0, None);
+        g.set(r, 0, Value::text(format!("{} — {}", pt.name, own.choose_fields)), CellKind::Placeholder, 0, None);
         return Ok(Output {
             width: g.width as u32,
             grid: g.rows,
@@ -778,7 +783,8 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
             row_caption: pt.row_header_caption.as_deref(),
             data_caption: pt.data_caption.as_deref(),
             col_caption: pt.col_header_caption.as_deref(),
-            grand_caption: pt.grand_total_caption.as_deref().unwrap_or("Grand Total"),
+            grand_caption: grand_caption,
+            own,
             classic: pt.classic_layout,
             show_values_row: pt.show_values_row,
         },
@@ -823,7 +829,7 @@ pub(super) fn compute_from(wb: &Workbook, pt: &PivotTable, src: &Source, mut pro
             {
                 parts.push(val_name(*vi));
             } else if parts.is_empty() {
-                parts.push("Total".into());
+                parts.push(own.total.into());
             }
             Some(((l + j) as u32, parts.join(" - ")))
         })

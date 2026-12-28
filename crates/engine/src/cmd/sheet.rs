@@ -1,5 +1,6 @@
 //! Worksheets and structure: insert/delete rows, columns and cells; sheet tabs.
 
+use gridcraft_core::captions::Captions;
 use std::sync::Arc;
 
 use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef};
@@ -119,7 +120,7 @@ fn shift_anchor(sh: &Sheet, a: Anchor, corner: (u32, u32, f32, f32), axis: Axis,
 }
 
 /// Shifts everything that has a position on the sheet for an insert/delete.
-fn shift_sheet_features(sh: &mut Sheet, axis: Axis, at: u32, count: u32, insert: bool) {
+fn shift_sheet_features(sh: &mut Sheet, axis: Axis, at: u32, count: u32, insert: bool, own: &Captions) {
     let map_line = |v: u32| -> Option<u32> {
         if insert {
             if v >= at { v.checked_add(count) } else { Some(v) }
@@ -174,7 +175,7 @@ fn shift_sheet_features(sh: &mut Sheet, axis: Axis, at: u32, count: u32, insert:
     for t in sh.tables.iter_mut() {
         if let Some(r) = map_range(t.range) {
             if axis == Axis::Cols {
-                shift_table_columns(t, at, count, insert);
+                shift_table_columns(t, at, count, insert, own.column);
             }
             t.range = r;
         } else {
@@ -302,6 +303,7 @@ fn insert_lines(s: &mut Session, p: &Json, axis: Axis) -> Result<Json> {
         let name = cx.wb.sheet(sheet).map(|s| s.name.clone()).unwrap_or_default();
         cx.protection_checked = true;
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             match axis {
                 Axis::Rows => sh.cells.shift_rows(at, count as i64),
@@ -312,7 +314,7 @@ fn insert_lines(s: &mut Session, p: &Json, axis: Axis) -> Result<Json> {
                     }
                 }
             }
-            shift_sheet_features(sh, axis, at, count, true);
+            shift_sheet_features(sh, axis, at, count, true, own);
             // New lines take the format of the line before (Excel's "Format Same As Above").
             inherit_line_format(sh, axis, at, count);
         }
@@ -400,6 +402,7 @@ fn delete_sheet_lines(s: &mut Session, p: &Json, axis: Axis, preserve_table_body
         cx.protection_checked = true;
         let mut areas = areas;
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             if axis == Axis::Rows && preserve_table_body {
                 let retained = retained_table_body_rows(sh, &areas);
@@ -432,7 +435,7 @@ fn delete_sheet_lines(s: &mut Session, p: &Json, axis: Axis, preserve_table_body
             }
             // Last area first, so the earlier ones keep their positions.
             for &(at, count) in &areas {
-                shift_sheet_features(sh, axis, at, count, false);
+                shift_sheet_features(sh, axis, at, count, false, own);
             }
         }
         let edits: Vec<Edit> = areas.iter().map(|&(at, count)| Edit::Delete { axis, at, count }).collect();
@@ -504,15 +507,17 @@ fn move_columns(s: &mut Session, p: &Json) -> Result<Json> {
         dvs.iter_mut().flat_map(|r| r.formulas_mut()).for_each(follow_insert);
 
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             sh.cells.shift_cols(before, count as i64);
-            shift_sheet_features(sh, Axis::Cols, before, count, true);
+            shift_sheet_features(sh, Axis::Cols, before, count, true, own);
         }
         rewrite(cx, &name, &insert)?;
 
         let mut touched = Vec::new();
         crate::cmd::edit::place_moved_rules(cx, (sheet, sheet), source, at, (cfs, dvs))?;
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             let pictures: Vec<_> =
                 sh.cell_pictures.iter().filter(|(cell, _)| source.contains(**cell)).map(|(cell, picture)| (*cell, picture.clone())).collect();
@@ -520,7 +525,7 @@ fn move_columns(s: &mut Session, p: &Json) -> Result<Json> {
             let moved_lines: Vec<_> = (0..count).filter_map(|offset| sh.cols.remove(&(moved_from + offset)).map(|info| (offset, info))).collect();
             let movement = Edit::Move { from: source, to_row: 0, to_col: destination };
             // (Its conditional formats and validation no longer touch the moved columns.)
-            shift_cell_features(sh, &movement);
+            shift_cell_features(sh, &movement, own);
             for object in sh
                 .charts
                 .iter_mut()
@@ -551,9 +556,10 @@ fn move_columns(s: &mut Session, p: &Json) -> Result<Json> {
         rewrite(cx, &name, &Edit::Move { from: source, to_row: 0, to_col: destination })?;
 
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             sh.cells.shift_cols(delete_at + count, -(count as i64));
-            shift_sheet_features(sh, Axis::Cols, delete_at, count, false);
+            shift_sheet_features(sh, Axis::Cols, delete_at, count, false, own);
         }
         rewrite(cx, &name, &Edit::Delete { axis: Axis::Cols, at: delete_at, count })?;
         *cx.sel = crate::Selection {
@@ -592,13 +598,14 @@ fn insert_cells(s: &mut Session, p: &Json) -> Result<Json> {
     }
     let right = shift == "right";
     let out = edit(s, |cx| {
+        let own = cx.wb.region.captions();
         let sh = cx.sheet_mut(sheet)?;
         if right {
             sh.cells.shift_cols_in_rows(r.start.row, r.end.row, r.start.col, r.width() as i64);
         } else {
             sh.cells.shift_rows_in_cols(r.start.col, r.end.col, r.start.row, r.height() as i64);
         }
-        shift_cell_features(sh, &e);
+        shift_cell_features(sh, &e, own);
         let name = cx.wb.sheet(sheet).map(|s| s.name.clone()).unwrap_or_default();
         rewrite(cx, &name, &e)?;
         cx.structural = true;
@@ -625,6 +632,7 @@ fn delete_cells(s: &mut Session, p: &Json) -> Result<Json> {
     let out = edit(s, |cx| {
         let name = cx.wb.sheet(sheet).map(|s| s.name.clone()).unwrap_or_default();
         {
+            let own = cx.wb.region.captions();
             let sh = cx.sheet_mut(sheet)?;
             sh.take_cells(r);
             if left {
@@ -632,7 +640,7 @@ fn delete_cells(s: &mut Session, p: &Json) -> Result<Json> {
             } else {
                 sh.cells.shift_rows_in_cols(r.start.col, r.end.col, r.end.row + 1, -(r.height() as i64));
             }
-            shift_cell_features(sh, &e);
+            shift_cell_features(sh, &e, own);
         }
         // References into the deleted cells become #REF!; the rest move.
         rewrite(cx, &name, &e)?;
@@ -956,7 +964,7 @@ fn pre_image(e: &Edit, c: CellRef) -> CellRef {
 
 /// Shifts what Insert/Delete Cells moves along with the cells: merged areas, conditional
 /// format, validation, table, filter and print-area ranges, notes, links and sparklines.
-pub(super) fn shift_cell_features(sh: &mut Sheet, e: &Edit) {
+pub(super) fn shift_cell_features(sh: &mut Sheet, e: &Edit, own: &Captions) {
     let map_cell = |c: CellRef| map_range(RangeRef::cell(c), e).map(|r| r.start);
     sh.merges = sh.merges.iter().filter_map(|m| map_range(*m, e)).filter(|m| !m.is_single()).collect();
     for cf in sh.cond_formats.iter_mut() {
@@ -983,7 +991,7 @@ pub(super) fn shift_cell_features(sh: &mut Sheet, e: &Edit) {
             && range.start.row <= t.range.start.row
             && range.end.row >= t.range.end.row
         {
-            shift_table_columns(t, range.start.col, range.width(), matches!(e, Edit::InsertCells { .. }));
+            shift_table_columns(t, range.start.col, range.width(), matches!(e, Edit::InsertCells { .. }), own.column);
         }
         t.range = map_range(t.range, e).unwrap_or_default();
     }
@@ -1010,7 +1018,7 @@ pub(super) fn shift_cell_features(sh: &mut Sheet, e: &Edit) {
 
 /// Columns inserted inside a table become new table columns (with names no other column has);
 /// deleted ones leave it.
-fn shift_table_columns(t: &mut gridcraft_model::Table, at: u32, count: u32, insert: bool) {
+fn shift_table_columns(t: &mut gridcraft_model::Table, at: u32, count: u32, insert: bool, own: &str) {
     if insert {
         if at > t.range.start.col && at <= t.range.end.col {
             let idx = (at - t.range.start.col) as usize;
@@ -1018,7 +1026,7 @@ fn shift_table_columns(t: &mut gridcraft_model::Table, at: u32, count: u32, inse
             for k in 0..count as usize {
                 let name = loop {
                     n += 1;
-                    let name = format!("Column{n}");
+                    let name = format!("{own}{n}");
                     if !t.columns.iter().any(|c| c.name.eq_ignore_ascii_case(&name)) {
                         break name;
                     }

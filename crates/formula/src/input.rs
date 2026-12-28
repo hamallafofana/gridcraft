@@ -578,6 +578,11 @@ impl FormulaLocale {
         }
         out
     }
+    /// `value` as this language writes it: `TRUE`, `VRAI`…
+    pub fn boolean_name(self, value: bool) -> &'static str {
+        let (truth, falsity) = self.boolean_names();
+        if value { truth } else { falsity }
+    }
     /// The localized spellings of TRUE and FALSE.
     fn boolean_names(self) -> (&'static str, &'static str) {
         match self {

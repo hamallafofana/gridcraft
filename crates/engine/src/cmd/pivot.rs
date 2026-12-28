@@ -251,12 +251,13 @@ fn find_pivot(s: &Session, p: &Json) -> Result<(usize, usize)> {
     let d = s.doc()?;
     let active = d.wb.active_sheet();
     if let Some(v) = p.get("pivot").filter(|v| !v.is_null()) {
+        let own = v.as_str().and_then(|n| d.wb.region.captions().own_name(n));
         let mut order: Vec<usize> = vec![active];
         order.extend((0..d.wb.sheets.len()).filter(|i| *i != active));
         for si in order {
             let Some(sh) = d.wb.sheet(si) else { continue };
             let hit = sh.pivots.iter().position(|pt| match v {
-                Json::String(n) => pt.name.eq_ignore_ascii_case(n),
+                Json::String(n) => pt.name.eq_ignore_ascii_case(n) || own.as_ref().is_some_and(|own| pt.name == *own),
                 Json::Number(n) => n.as_u64() == Some(pt.id as u64),
                 _ => false,
             });

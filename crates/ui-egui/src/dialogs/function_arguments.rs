@@ -191,13 +191,16 @@ pub(crate) fn show_value(v: &Json, locale: FormulaLocale) -> String {
     const MAX_ITEMS: usize = 20;
     let item = |v: &Json| match v {
         Json::Null => "0".to_string(),
-        Json::Bool(b) => if *b { "TRUE" } else { "FALSE" }.to_string(),
+        Json::Bool(b) => locale.boolean_name(*b).to_string(),
         Json::Number(n) => {
             let text = gridcraft_engine::core::Value::Number(n.as_f64().unwrap_or(0.0)).display();
             text.replace('.', &locale.decimal_separator().to_string())
         }
         Json::String(s) => format!("\"{s}\""),
-        Json::Object(o) => o.get("error").and_then(Json::as_str).unwrap_or("#VALUE!").to_string(),
+        Json::Object(o) => {
+            let error = o.get("error").and_then(Json::as_str).unwrap_or("#VALUE!");
+            gridcraft_engine::core::CellError::parse(error).map_or(error, |e| locale.error_name(e)).to_string()
+        }
         Json::Array(_) => String::new(),
     };
     let Json::Array(rows) = v else { return item(v) };
@@ -397,6 +400,8 @@ mod tests {
         assert_eq!(show_value(&json!(6.5), Es), "6,5");
         assert_eq!(show_value(&json!("a"), En), "\"a\"");
         assert_eq!(show_value(&json!({"error": "#N/A"}), En), "#N/A");
+        assert_eq!(show_value(&json!({"error": "#NAME?"}), En), "#NAME?");
+        assert_eq!(show_value(&json!({"error": "#NAME?"}), FormulaLocale::Fr), "#NOM?");
         assert_eq!(show_value(&json!([[1, 2], [3, true]]), En), "{1,2;3,TRUE}");
         assert_eq!(show_value(&json!([[1, 2]]), Es), "{1\\2}");
         let long = show_value(&json!([(0..30).collect::<Vec<_>>()]), En);

@@ -27,6 +27,7 @@ mod insert_function;
 mod names;
 mod paste;
 mod ref_edit;
+mod report;
 mod show;
 mod sort_dialog;
 mod spelling;
@@ -940,10 +941,12 @@ impl Dialog {
                 let selection = app.session.active().and_then(|d| {
                     d.wb.active().map(|s| format!("={}!{}", gridcraft_engine::formula::quote_sheet(&s.name), abs(&d.selection.current())))
                 });
-                let mut defaults = json!({"scope": "Workbook", "refersTo": selection});
+                let mut defaults =
+                    json!({"scope": app.ui.language.tr("Workbook"), "workbookLabel": app.ui.language.tr("Workbook"), "refersTo": selection});
                 for key in ["name", "scope", "comment", "refersTo", "oldName", "oldScope"] {
                     if let Some(v) = params.get(key).filter(|v| v.is_string()) {
-                        defaults[key] = v.clone();
+                        let workbook = key == "scope" && v == "Workbook";
+                        defaults[key] = if workbook { json!(app.ui.language.tr("Workbook")) } else { v.clone() };
                     }
                 }
                 Dialog::form(

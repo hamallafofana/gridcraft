@@ -488,6 +488,11 @@ pub fn current(ctx: &egui::Context) -> Language {
     ctx.data(|d| d.get_temp(lang_key())).unwrap_or_default()
 }
 
+/// `text` in the language the current frame is drawing in, for widgets that only have a `Ui`.
+pub fn tr<'a>(ctx: &egui::Context, text: &'a str) -> &'a str {
+    current(ctx).tr(text)
+}
+
 /// Sets the language for the current frame; call once per frame before anything is drawn.
 pub fn set_current(ctx: &egui::Context, language: Language) {
     ctx.data_mut(|d| d.insert_temp(lang_key(), language));

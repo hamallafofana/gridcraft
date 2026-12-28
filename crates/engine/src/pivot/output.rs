@@ -1,4 +1,6 @@
 use super::items::{Acc, FieldItems, Node, is_collapsed};
+use gridcraft_core::captions::Captions;
+
 use super::{
     BorderLine, BorderStyle, Color, Fill, HAlign, HashMap, MAX_COLS, MAX_OUTPUT_CELLS, MAX_ROWS, NumFmt, PivotDataCell, PivotField, PivotLayout,
     PivotTable, Style, Value,
@@ -128,11 +130,9 @@ pub(super) enum ColKind {
 const MAX_CAPTION_LABEL_CHARS: usize = 255;
 
 /// `label` (cut to [`MAX_CAPTION_LABEL_CHARS`]) and `suffix`, as in "East Total".
-pub(super) fn caption(label: &str, suffix: &str) -> String {
-    let mut out: String = label.chars().take(MAX_CAPTION_LABEL_CHARS).collect();
-    out.push(' ');
-    out.push_str(suffix);
-    out
+pub(super) fn caption(own: &Captions, label: &str, word: &str) -> String {
+    let label: String = label.chars().take(MAX_CAPTION_LABEL_CHARS).collect();
+    own.group(&label, word)
 }
 
 pub(super) struct ColSpec {
@@ -149,6 +149,8 @@ pub(super) struct Ctx<'a> {
     pub(super) vpos: Option<usize>,
     /// Value field captions.
     pub(super) val_names: Vec<String>,
+    /// The captions the report writes, in the workbook's language.
+    pub(super) own: &'static Captions,
 }
 
 /// A label cell of a report line: (column, value, indent, number format).
@@ -187,7 +189,7 @@ impl Ctx<'_> {
                 leaf: false,
                 path: prefix.to_vec(),
                 values: true,
-                labels: vec![(col, Value::text(caption(label, name)), indent, None)],
+                labels: vec![(col, Value::text(caption(self.own, label, name)), indent, None)],
                 vi: Some(vi),
             });
         }
@@ -275,7 +277,7 @@ impl Ctx<'_> {
                         leaf: false,
                         path: prefix.clone(),
                         values: true,
-                        labels: vec![(col, Value::text(caption(&shown, "Total")), indent, None)],
+                        labels: vec![(col, Value::text(caption(self.own, &shown, self.own.total)), indent, None)],
                         vi,
                     });
                 }
@@ -356,7 +358,7 @@ impl Ctx<'_> {
                         leaf: false,
                         path: prefix.clone(),
                         values: true,
-                        labels: vec![(col, Value::text(caption(&shown, "Total")), 0, None)],
+                        labels: vec![(col, Value::text(caption(self.own, &shown, self.own.total)), 0, None)],
                         vi,
                     });
                 }
@@ -486,9 +488,9 @@ mod tests {
 
     #[test]
     fn captions_cut_a_long_parent_label() {
-        assert_eq!(caption("East", "Total"), "East Total");
+        assert_eq!(caption(gridcraft_core::region::EN_US.captions(), "East", "Total"), "East Total");
         let long = "é".repeat(100_000);
-        let c = caption(&long, "Sum of Sales");
+        let c = caption(gridcraft_core::region::EN_US.captions(), &long, "Sum of Sales");
         assert_eq!(c.chars().count(), MAX_CAPTION_LABEL_CHARS + " Sum of Sales".len());
         assert!(c.ends_with(" Sum of Sales"));
     }

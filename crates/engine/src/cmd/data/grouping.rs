@@ -230,6 +230,7 @@ pub(super) fn subtotal(s: &mut Session, p: &Json) -> Result<Json> {
         .and_then(Json::as_array)
         .map(|a| a.iter().filter_map(|c| col_param(Some(c), r.start.col)).collect())
         .unwrap_or_else(|| vec![r.end.col]);
+    let own = s.doc()?.wb.region.captions();
     let label = match func {
         "count" => "Count",
         "average" => "Average",
@@ -277,7 +278,7 @@ pub(super) fn subtotal(s: &mut Session, p: &Json) -> Result<Json> {
             s.execute("home.insertRows", json!({"sheet": sheet, "rows": format!("{}:{}", g1 + 2, g1 + 2)}))?;
             let row = g1 + 1;
             let lbl = CellRef::new(row, label_col).a1();
-            s.execute("cell.set", json!({"sheet": sheet, "cell": lbl, "input": format!("{name} {label}")}))?;
+            s.execute("cell.set", json!({"sheet": sheet, "cell": lbl, "input": own.group(&name, own.function(label))}))?;
             for c in &cols {
                 let range = RangeRef::new(CellRef::new(*g0, *c), CellRef::new(*g1, *c)).a1();
                 s.execute("cell.set", json!({"sheet": sheet, "cell": CellRef::new(row, *c).a1(), "input": format!("=SUBTOTAL({code},{range})")}))?;
@@ -292,7 +293,7 @@ pub(super) fn subtotal(s: &mut Session, p: &Json) -> Result<Json> {
         let last = r.end.row + inserted + 1;
         let lbl = CellRef::new(last, label_col).a1();
         s.execute("home.insertRows", json!({"sheet": sheet, "rows": format!("{}:{}", last + 1, last + 1)}))?;
-        s.execute("cell.set", json!({"sheet": sheet, "cell": lbl, "input": format!("Grand {label}")}))?;
+        s.execute("cell.set", json!({"sheet": sheet, "cell": lbl, "input": own.grand(label)}))?;
         for c in &cols {
             let range = RangeRef::new(CellRef::new(first, *c), CellRef::new(last - 1, *c)).a1();
             s.execute("cell.set", json!({"sheet": sheet, "cell": CellRef::new(last, *c).a1(), "input": format!("=SUBTOTAL({code},{range})")}))?;

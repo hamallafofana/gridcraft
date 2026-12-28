@@ -30,9 +30,10 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
         let sh = d.wb.sheet(sheet);
         sh.is_some_and(|sh| (r.start.col..=r.end.col).all(|c| sh.value(CellRef::new(r.start.row, c)).is_text()) && r.height() > 1)
     });
+    let own = d.wb.region.captions();
     let name = str_param(p, "name")
         .map(str::to_string)
-        .unwrap_or_else(|| (1..).map(|n| format!("Table{n}")).find(|n| d.wb.table(n).is_none()).unwrap_or_else(|| "Table".into()));
+        .unwrap_or_else(|| (1..).map(|n| format!("{}{n}", own.table)).find(|n| d.wb.table(n).is_none()).unwrap_or_else(|| own.table.into()));
     if !valid_table_name(&name) {
         return Err(EngineError::Other("The name that you entered is not valid.".into()));
     }
@@ -63,12 +64,12 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
             // Like Insert Cells > Shift down: move merges, conditional formats, notes, links and pictures, and re-point every formula
             // reference (on any sheet) at the cells that moved.
             let e = Edit::InsertCells { axis: Axis::Rows, range: RangeRef::new(r.start, CellRef::new(r.start.row, r.end.col)) };
-            shift_cell_features(sh, &e);
+            shift_cell_features(sh, &e, own);
             let name = sh.name.clone();
             rewrite(cx, &name, &e)?;
             let sh = cx.sheet_mut(sheet)?;
             for (i, c) in (r.start.col..=r.end.col).enumerate() {
-                sh.set_value(CellRef::new(r.start.row, c), gridcraft_core::Value::text(format!("Column{}", i + 1)));
+                sh.set_value(CellRef::new(r.start.row, c), gridcraft_core::Value::text(format!("{}{}", own.column, i + 1)));
             }
             cx.structural = true;
             RangeRef::new(r.start, CellRef::new((r.end.row + 1).min(MAX_ROWS - 1), r.end.col))
@@ -89,7 +90,7 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
         for c in r.start.col..=r.end.col {
             let mut n = sh.value(CellRef::new(r.start.row, c)).display();
             if n.is_empty() {
-                n = format!("Column{}", c - r.start.col + 1);
+                n = format!("{}{}", own.column, c - r.start.col + 1);
             }
             let base = n.clone();
             let key = base.to_ascii_lowercase();
@@ -156,7 +157,8 @@ pub(super) fn format_as_table(s: &mut Session, p: &Json) -> Result<Json> {
 fn find_table(s: &Session, p: &Json) -> Result<(usize, usize)> {
     let d = s.doc()?;
     if let Some(n) = str_param(p, "table") {
-        return d.wb.table(n).ok_or_else(|| bad("table", format!("no table named `{n}`")));
+        let own = d.wb.region.captions().own_name(n);
+        return d.wb.table(n).or_else(|| d.wb.table(&own?)).ok_or_else(|| bad("table", format!("no table named `{n}`")));
     }
     let sheet = d.wb.active_sheet();
     let sh = d.wb.sheet(sheet).ok_or(EngineError::NoDocument)?;

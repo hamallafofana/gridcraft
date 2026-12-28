@@ -8,6 +8,7 @@
 use std::cmp::Ordering;
 use std::collections::{HashMap, HashSet};
 
+use gridcraft_core::captions::Captions;
 use gridcraft_core::date::datetime_from_serial;
 pub use gridcraft_core::quote_sheet;
 use gridcraft_core::{CellError, CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value, number_to_text, split_sheet};
@@ -62,6 +63,8 @@ pub struct Source {
     pub rows: Vec<Vec<Value>>,
     /// The sheet row of each record (blank rows are skipped).
     pub record_rows: Vec<u32>,
+    /// The names and captions the workbook's language gives.
+    pub own: &'static Captions,
 }
 
 impl Source {
@@ -253,7 +256,7 @@ pub fn read_source(wb: &Workbook, text: &str, default_sheet: usize) -> Result<So
         *n = *n && *a;
     }
     let dates = numeric.iter().zip(formats.iter()).map(|(n, f)| *n && crate::display::parsed(f).is_date()).collect();
-    Ok(Source { sheet: si, range: r, headers, formats, numeric, dates, rows, record_rows })
+    Ok(Source { sheet: si, range: r, headers, formats, numeric, dates, rows, record_rows, own: wb.region.captions() })
 }
 
 /// Computes a PivotTable report from the workbook.
@@ -448,6 +451,7 @@ mod tests {
             dates: vec![],
             rows: vec![],
             record_rows: vec![],
+            own: gridcraft_core::region::EN_US.captions(),
         }
     }
 

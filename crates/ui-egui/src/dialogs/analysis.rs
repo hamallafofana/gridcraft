@@ -1,6 +1,7 @@
 use super::ref_edit::{RefLabel, SHEET_DELETED, current_area_ref, end_pick, home_sheet_deleted, ref_edit};
 use super::show::{build_params, form_fields, ok_cancel};
 use super::{Dialog, Field, Json, Map, SheetApp, json, vec2};
+use crate::i18n::tr;
 
 /// Data › What-If Analysis › Goal Seek. OK runs `data.goalSeek` here; Cancel clears `open`, as
 /// the shared buttons do, so cancelling is never taken for a confirmation.
@@ -341,7 +342,7 @@ fn solver_options(ui: &mut egui::Ui, d: &mut Dialog, edit: impl Fn(&mut egui::Ui
         }
     });
     let mut bounds = d.values.get("requireBounds").and_then(Json::as_bool).unwrap_or(true);
-    if ui.checkbox(&mut bounds, "Require Bounds on Variables").changed() {
+    if ui.checkbox(&mut bounds, tr(ui.ctx(), "Require Bounds on Variables")).changed() {
         d.values.insert("requireBounds".into(), json!(bounds));
     }
     ui.add_space(8.0);
@@ -530,7 +531,7 @@ pub(super) fn solver(app: &mut SheetApp, ui: &mut egui::Ui, d: &mut Dialog, conf
         }
     });
     let mut nonneg = d.values.get("nonNegative").and_then(Json::as_bool).unwrap_or(true);
-    if ui.checkbox(&mut nonneg, lang.tr("Make Unconstrained Variables Non-Negative")).changed() {
+    if ui.checkbox(&mut nonneg, lang.tr(tr(ui.ctx(), "Make Unconstrained Variables Non-Negative"))).changed() {
         d.values.insert("nonNegative".into(), json!(nonneg));
     }
     let method = text(d, "method");

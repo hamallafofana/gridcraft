@@ -5,6 +5,7 @@
 //! points where the transform is undefined (non-positive values) are skipped and R² is reported
 //! for the transformed fit. Polynomials solve the normal equations on centred, scaled x.
 
+use gridcraft_core::captions::Captions;
 use gridcraft_model::{Trendline, TrendlineKind};
 
 /// A fitted regression trendline.
@@ -305,14 +306,14 @@ pub(crate) fn moving_average(pts: &[(f64, f64)], period: u32) -> Vec<(f64, f64)>
 }
 
 /// Excel's automatic trendline name for the legend, e.g. `Linear (Sales)`.
-pub(crate) fn auto_name(kind: TrendlineKind, series: &str) -> String {
+pub(crate) fn auto_name(own: &Captions, kind: TrendlineKind, series: &str) -> String {
     let k = match kind {
-        TrendlineKind::Linear => "Linear".to_string(),
+        TrendlineKind::Linear => own.function("Linear").to_string(),
         TrendlineKind::Exponential => "Expon.".into(),
         TrendlineKind::Logarithmic => "Log.".into(),
         TrendlineKind::Polynomial(_) => "Poly.".into(),
-        TrendlineKind::Power => "Power".into(),
-        TrendlineKind::MovingAverage(p) => format!("{} per. Mov. Avg.", p.clamp(2, 255)),
+        TrendlineKind::Power => own.function("Power").into(),
+        TrendlineKind::MovingAverage(p) => own.moving_average.replace("{}", &p.clamp(2, 255).to_string()),
     };
     format!("{k} ({series})")
 }

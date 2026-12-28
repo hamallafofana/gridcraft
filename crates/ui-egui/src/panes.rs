@@ -1,5 +1,6 @@
 //! Right-hand task panes: Comments, Watch Window, Selection Pane, Format Chart.
 
+use crate::i18n::tr;
 use egui::{Color32, Ui, vec2};
 use serde_json::{Value as Json, json};
 
@@ -301,14 +302,14 @@ fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
             }
         });
     });
-    ui.collapsing("Data Table", |ui| {
+    ui.collapsing(tr(ui.ctx(), "Data Table"), |ui| {
         let supported = chart.supports_data_table();
         let mut on = chart.data_table.is_some();
-        if ui.add_enabled(supported, egui::Checkbox::new(&mut on, "Show Data Table")).changed() {
+        if ui.add_enabled(supported, egui::Checkbox::new(&mut on, tr(ui.ctx(), "Show Data Table"))).changed() {
             app.run_or_alert("chart.set", json!({"chart": id, "dataTable": on}));
         }
         if !supported {
-            ui.label("Available for column, bar, line, area and compatible combo charts.");
+            ui.label(tr(ui.ctx(), "Available for column, bar, line, area and compatible combo charts."));
         }
         if let Some(table) = &chart.data_table {
             for (label, key, mut value) in [
@@ -317,7 +318,7 @@ fn format_chart(app: &mut SheetApp, ui: &mut Ui) {
                 ("Vertical Borders", "dataTableVerticalBorder", table.vertical_border),
                 ("Outline", "dataTableOutline", table.outline),
             ] {
-                if ui.checkbox(&mut value, label).changed() {
+                if ui.checkbox(&mut value, tr(ui.ctx(), label)).changed() {
                     app.run_or_alert("chart.set", json!({"chart": id, key: value}));
                 }
             }

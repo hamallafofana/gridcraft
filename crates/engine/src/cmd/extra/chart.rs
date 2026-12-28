@@ -27,9 +27,10 @@ pub(super) fn add_element(s: &mut Session, p: &Json) -> Result<Json> {
     let el = str_param(p, "element").unwrap_or("title").to_string();
     let on = bool_param(p, "on").unwrap_or(true);
     let pos = str_param(p, "position").map(str::to_string);
+    let own = s.doc()?.wb.region.captions();
     with_chart(s, p, |c| {
         match el.as_str() {
-            "title" => c.title = if on { c.title.clone().filter(|t| !t.is_empty()).or(Some("Chart Title".into())) } else { Some(String::new()) },
+            "title" => c.title = if on { c.title.clone().filter(|t| !t.is_empty()).or(Some(own.chart_title.into())) } else { Some(String::new()) },
             "legend" => {
                 c.legend = if !on {
                     LegendPos::None
@@ -46,8 +47,8 @@ pub(super) fn add_element(s: &mut Session, p: &Json) -> Result<Json> {
             "dataTable" => crate::cmd::insert::update_data_table(c, p, Some(on))?,
             "gridlines" => c.gridlines = on,
             "axisTitles" => {
-                c.x_title = on.then(|| c.x_title.clone().unwrap_or_else(|| "Axis Title".into()));
-                c.y_title = on.then(|| c.y_title.clone().unwrap_or_else(|| "Axis Title".into()));
+                c.x_title = on.then(|| c.x_title.clone().unwrap_or_else(|| own.axis_title.into()));
+                c.y_title = on.then(|| c.y_title.clone().unwrap_or_else(|| own.axis_title.into()));
             }
             "smooth" => {
                 for s in &mut c.series {
@@ -121,6 +122,7 @@ fn trendline_param(p: &Json) -> Result<Trendline> {
 
 pub(super) fn quick_layout(s: &mut Session, p: &Json) -> Result<Json> {
     let n = u32_param(p, "layout").unwrap_or(1);
+    let own = s.doc()?.wb.region.captions();
     with_chart(s, p, |c| {
         let (legend, labels, grid, axes) = match n {
             2 => (LegendPos::Top, true, false, false),
@@ -134,8 +136,8 @@ pub(super) fn quick_layout(s: &mut Session, p: &Json) -> Result<Json> {
         c.data_labels = labels;
         c.gridlines = grid;
         if axes {
-            c.x_title.get_or_insert_with(|| "Axis Title".into());
-            c.y_title.get_or_insert_with(|| "Axis Title".into());
+            c.x_title.get_or_insert_with(|| own.axis_title.into());
+            c.y_title.get_or_insert_with(|| own.axis_title.into());
         } else {
             c.x_title = None;
             c.y_title = None;

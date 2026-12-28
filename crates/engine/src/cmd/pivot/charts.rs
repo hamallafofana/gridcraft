@@ -48,7 +48,7 @@ pub(super) fn insert_pivot_chart(s: &mut Session, p: &Json) -> Result<Json> {
     let title = match p.get("title") {
         Some(Json::String(t)) => Some(t.clone()),
         Some(Json::Null) => None,
-        _ => Some(if series.len() == 1 { "Total".to_string() } else { "Chart Title".to_string() }),
+        _ => Some(if series.len() == 1 { d.wb.region.captions().total.to_string() } else { d.wb.region.captions().chart_title.to_string() }),
     };
     let id = d.wb.next_object_id();
     let link = pv::chart_link(&sh.name, &pt.name);
@@ -106,6 +106,8 @@ fn suggestions(wb: &Workbook, src: &pv::Source) -> Vec<Json> {
         .collect();
     let nums: Vec<usize> = (0..n).filter(|&i| is_num(i) && !is_date(i)).collect();
     let dates: Vec<usize> = (0..n).filter(|&i| is_date(i)).collect();
+    let [by, and, quarters] = src.own.joiners;
+    let sum = |i: usize| src.own.function_of("Sum", &h(i));
     let mut out = vec![];
     let mut push = |title: String, rows: Vec<Json>, cols: Vec<Json>, vals: Vec<Json>| {
         if out.len() < 5 {
@@ -114,19 +116,14 @@ fn suggestions(wb: &Workbook, src: &pv::Source) -> Vec<Json> {
         }
     };
     if let (Some(&c), Some(&v)) = (cats.first(), nums.first()) {
-        push(format!("Sum of {} by {}", h(v), h(c)), vec![json!(h(c))], vec![], vec![json!({"field": h(v), "func": "sum"})]);
+        push(format!("{} {by} {}", sum(v), h(c)), vec![json!(h(c))], vec![], vec![json!({"field": h(v), "func": "sum"})]);
     }
     if let (Some(&c), Some(&c2), Some(&v)) = (cats.first(), cats.get(1), nums.first()) {
-        push(
-            format!("Sum of {} by {} and {}", h(v), h(c), h(c2)),
-            vec![json!(h(c))],
-            vec![json!(h(c2))],
-            vec![json!({"field": h(v), "func": "sum"})],
-        );
+        push(format!("{} {by} {} {and} {}", sum(v), h(c), h(c2)), vec![json!(h(c))], vec![json!(h(c2))], vec![json!({"field": h(v), "func": "sum"})]);
     }
     if let (Some(&d), Some(&v)) = (dates.first(), nums.first()) {
         push(
-            format!("Sum of {} by {} (quarters)", h(v), h(d)),
+            format!("{} {by} {} ({quarters})", sum(v), h(d)),
             vec![json!({"field": h(d), "group": "quarters"})],
             vec![],
             vec![json!({"field": h(v), "func": "sum"})],
@@ -134,23 +131,33 @@ fn suggestions(wb: &Workbook, src: &pv::Source) -> Vec<Json> {
     }
     if let (Some(&c), Some(&v), Some(&v2)) = (cats.first(), nums.first(), nums.get(1)) {
         push(
-            format!("Sum of {} and {} by {}", h(v), h(v2), h(c)),
+            format!("{} {and} {} {by} {}", sum(v), h(v2), h(c)),
             vec![json!(h(c))],
             vec![],
             vec![json!({"field": h(v), "func": "sum"}), json!({"field": h(v2), "func": "sum"})],
         );
     }
     if let Some(&c) = cats.first() {
-        push(format!("Count of {} by {}", h(c), h(c)), vec![json!(h(c))], vec![], vec![json!({"field": h(c), "func": "count"})]);
+        push(
+            format!("{} {by} {}", src.own.function_of("Count", &h(c)), h(c)),
+            vec![json!(h(c))],
+            vec![],
+            vec![json!({"field": h(c), "func": "count"})],
+        );
     }
     if let (Some(&c), Some(&v)) = (cats.get(1), nums.first()) {
-        push(format!("Average of {} by {}", h(v), h(c)), vec![json!(h(c))], vec![], vec![json!({"field": h(v), "func": "average"})]);
+        push(
+            format!("{} {by} {}", src.own.function_of("Average", &h(v)), h(c)),
+            vec![json!(h(c))],
+            vec![],
+            vec![json!({"field": h(v), "func": "average"})],
+        );
     }
     if cats.is_empty()
         && dates.is_empty()
         && let Some(&v) = nums.first()
     {
-        push(format!("Sum of {}", h(v)), vec![], vec![], vec![json!({"field": h(v), "func": "sum"})]);
+        push(sum(v), vec![], vec![], vec![json!({"field": h(v), "func": "sum"})]);
     }
     out
 }

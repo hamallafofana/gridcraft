@@ -5,6 +5,7 @@
 
 pub mod addr;
 pub mod arith;
+pub mod captions;
 pub mod color;
 pub mod date;
 pub mod parse;

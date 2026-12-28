@@ -17,7 +17,8 @@ use crate::theme::{self, Cat, Tokens};
 /// Side of the corner button, and its gap to the selection's corner (clear of the fill handle).
 const BUTTON: f32 = 22.0;
 const GAP: f32 = 6.0;
-const TILE: egui::Vec2 = vec2(66.0, 62.0);
+/// Tall enough for a label on three lines, which translations need.
+const TILE: egui::Vec2 = vec2(70.0, 74.0);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Tab {
@@ -206,7 +207,9 @@ pub fn show(app: &mut SheetApp, ui: &mut Ui, geo: &Geo, sh: &Sheet) {
     let (button, corner_visible) = button_rect(geo, sh, sel);
     let open = app.grid.quick_analysis.open.is_some();
     // While the mouse is down (selecting, filling) the button stays out of the way.
-    let busy = app.grid.drag != Drag::None || ctx.input(|i| i.pointer.any_down());
+    // A press on the button itself is a click on it: hiding it then would lose the click.
+    let pressed_elsewhere = |i: &egui::InputState| i.pointer.any_down() && !i.pointer.press_origin().is_some_and(|p| button.contains(p));
+    let busy = app.grid.drag != Drag::None || ctx.input(pressed_elsewhere);
     let lang = crate::i18n::current(&ctx);
     // Right after a fill-handle drag the Auto Fill Options button sits at the same corner; it wins
     // until that fill is no longer current (Ctrl+Q still opens the popup).
@@ -345,7 +348,7 @@ fn paint_glyph(ui: &Ui, t: &Tokens, glyph: Glyph, r: Rect) {
     match glyph {
         Glyph::Icon(icon) => icons::paint(p, r, icon, t.text),
         Glyph::Text(s) => {
-            p.text(r.center(), Align2::CENTER_CENTER, s, theme::ui_bold(15.0), t.accent);
+            p.text(r.center(), Align2::CENTER_CENTER, crate::i18n::tr(ui.ctx(), s), theme::ui_bold(15.0), t.accent);
         }
         Glyph::Bars => {
             for (j, w) in [0.9, 0.55, 0.3].into_iter().enumerate() {
@@ -458,5 +461,20 @@ mod tests {
         app.run("selection.set", json!({"range": "A1:C4"})).unwrap();
         assert_eq!(toggle(&mut app, Some(true)).unwrap(), json!({"open": true}));
         assert_eq!(app.run("ui.quickAnalysis", json!({"open": false})).unwrap(), json!({"open": false}));
+    }
+
+    /// Every label the popup shows has its French wording.
+    #[test]
+    fn the_popup_reads_in_french() {
+        let fr = crate::i18n::Language::Fr;
+        for tab in Tab::ALL {
+            assert_ne!(fr.tr(tab.label()), "Formatting");
+            assert_ne!(fr.tr(tab.label()), "Totals");
+        }
+        for (english, french) in
+            [("By Column", "Par colonne"), ("By Row", "Par ligne"), ("Color Scale", "Échelle de couleurs"), ("Icon Set", "Jeu d'icônes")]
+        {
+            assert_eq!(fr.tr(english), french);
+        }
     }
 }

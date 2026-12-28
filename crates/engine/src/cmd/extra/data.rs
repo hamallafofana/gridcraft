@@ -7,7 +7,10 @@ pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
     let si = d.wb.active_sheet();
     let sh = d.wb.sheet(si).ok_or(EngineError::NoDocument)?;
     let ti = match str_param(p, "table") {
-        Some(n) => sh.tables.iter().position(|t| t.name.eq_ignore_ascii_case(n)),
+        Some(n) => {
+            let own = d.wb.region.captions().own_name(n);
+            sh.tables.iter().position(|t| t.name.eq_ignore_ascii_case(n) || own.as_ref().is_some_and(|own| t.name == *own))
+        }
         None => sh.tables.iter().position(|t| t.range.contains(d.selection.active)),
     }
     .ok_or_else(|| bad("table.resize", "select a cell in a table"))?;
@@ -50,7 +53,7 @@ pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
                 (!text.trim().is_empty()).then_some(text)
             })
             .collect();
-        let names = resized_column_names(&texts);
+        let names = resized_column_names(&texts, wb.region.captions().column);
         let old = t.range;
         let old_cols = t.columns.clone();
         let header_row = t.header_row;
@@ -113,7 +116,7 @@ pub(super) fn table_resize(s: &mut Session, p: &Json) -> Result<Json> {
 /// compared without case), and an empty header continues a `ColumnN` neighbour on its left
 /// (`Column3` → `Column4`, or `Column32` when `Column4` is taken) or else takes the lowest free
 /// `ColumnN`.
-fn resized_column_names(texts: &[Option<String>]) -> Vec<String> {
+fn resized_column_names(texts: &[Option<String>], own: &str) -> Vec<String> {
     use std::collections::{HashMap, HashSet};
     let mut taken: HashSet<String> = HashSet::new();
     let mut next_suffix: HashMap<String, u64> = HashMap::new();
@@ -134,20 +137,20 @@ fn resized_column_names(texts: &[Option<String>]) -> Vec<String> {
             Some(t) => dedupe(t, &taken, &mut next_suffix),
             None => {
                 let left = names.last().and_then(|l| {
-                    l.strip_prefix("Column")
+                    l.strip_prefix(own)
                         .filter(|d| !d.starts_with('0') && !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()))
                         .and_then(|d| d.parse::<u64>().ok())
                 });
                 match left {
                     Some(n) => {
-                        let cand = format!("Column{}", n.saturating_add(1));
-                        if taken.contains(&cand.to_lowercase()) { dedupe(&format!("Column{n}"), &taken, &mut next_suffix) } else { cand }
+                        let cand = format!("{own}{}", n.saturating_add(1));
+                        if taken.contains(&cand.to_lowercase()) { dedupe(&format!("{own}{n}"), &taken, &mut next_suffix) } else { cand }
                     }
                     None => {
-                        while taken.contains(&format!("column{lowest}")) {
+                        while taken.contains(&format!("{own}{lowest}").to_lowercase()) {
                             lowest = lowest.saturating_add(1);
                         }
-                        format!("Column{lowest}")
+                        format!("{own}{lowest}")
                     }
                 }
             }

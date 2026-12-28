@@ -132,8 +132,10 @@ pub(crate) fn build_params(d: &Dialog) -> Json {
         }
         "defineName" => {
             if let Some(m) = v.as_object_mut() {
+                // The field shows the word for "Workbook" in the interface language.
+                let label = m.remove("workbookLabel");
                 for key in ["scope", "oldScope"] {
-                    if m.get(key).and_then(Json::as_str) == Some("Workbook") {
+                    if m.get(key).is_some_and(|x| x == "Workbook" || Some(x) == label.as_ref()) {
                         m.remove(key);
                     }
                 }
@@ -293,7 +295,12 @@ pub fn show(app: &mut SheetApp, ctx: &egui::Context) {
                         d.result.clone()
                     };
                     egui::ScrollArea::vertical().max_height(360.0).show(ui, |ui| {
-                        ui.monospace(serde_json::to_string_pretty(&r.unwrap_or(Json::Null)).unwrap_or_default());
+                        for (level, line) in super::report::lines(lang, lang.formula_locale(), &r.unwrap_or(Json::Null)) {
+                            ui.horizontal(|ui| {
+                                ui.add_space(12.0 * level as f32);
+                                ui.label(line);
+                            });
+                        }
                     });
                 }
                 "insertPicture" => {

@@ -69,8 +69,9 @@ fn source_with_preceding_header(wb: &Workbook, selection: &crate::Selection) -> 
 }
 
 fn next_pivot_name(wb: &Workbook) -> String {
+    let own = wb.region.captions().pivot;
     (1..)
-        .map(|n| format!("PivotTable{n}"))
+        .map(|n| format!("{own}{n}"))
         .find(|n| !wb.sheets.iter().any(|s| s.pivots.iter().any(|p| p.name.eq_ignore_ascii_case(n))))
         .unwrap_or_default()
 }

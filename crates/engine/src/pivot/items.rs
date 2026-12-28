@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use gridcraft_core::region::EN_US;
+
 use super::{
     CellError, HashMap, MONTHS, Ordering, PivotDateGroup, PivotField, PivotFunc, PivotSort, Source, Value, Workbook, datetime_from_serial,
     number_to_text,
@@ -48,6 +50,8 @@ fn cmp_items(a: &Item, b: &Item) -> Ordering {
 /// (identity key, item) for a source value under a field's date grouping; `date` marks a number
 /// whose cell has a date format.
 fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: bool, first: usize) -> (String, Item) {
+    let own = wb.region.captions();
+    let local = *own != *EN_US.captions();
     let it = |value: Value, label: String, class: u8, num: f64, formatted: bool| Item {
         text: label.to_lowercase(),
         value,
@@ -60,7 +64,11 @@ fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: b
         rank: None,
     };
     match v {
-        Value::Empty => ("b".into(), it(Value::text("(blank)"), "(blank)".into(), 5, 0.0, false)),
+        // Settings and files name this item "(blank)"; only what the report shows is translated.
+        Value::Empty => {
+            let item = it(Value::text("(blank)"), "(blank)".into(), 5, 0.0, false);
+            ("b".into(), Item { caption: local.then(|| own.blank.to_string()), ..item })
+        }
         Value::Number(n) => {
             if group != PivotDateGroup::None
                 && let Some(dt) = datetime_from_serial(wb.date_system, *n)
@@ -75,7 +83,15 @@ fn make_item(wb: &Workbook, v: &Value, group: PivotDateGroup, fmt: &str, date: b
                     PivotDateGroup::Months => (mon.to_string(), dt.month as f64),
                     _ => (format!("{}-{mon}", dt.day), (dt.month * 100 + dt.day) as f64),
                 };
-                return (format!("g{key}"), it(Value::text(label.as_str()), label, 0, key, false));
+                let month = wb.region.months_abbr.get(dt.month.saturating_sub(1) as usize).copied().unwrap_or(mon);
+                let caption = match group {
+                    _ if !local => None,
+                    PivotDateGroup::Years => None,
+                    PivotDateGroup::Quarters => Some(format!("{}{key}", own.quarter)),
+                    PivotDateGroup::Months => Some(month.to_string()),
+                    _ => Some(format!("{}-{month}", dt.day)),
+                };
+                return (format!("g{key}"), Item { caption, ..it(Value::text(label.as_str()), label, 0, key, false) });
             }
             let shown = crate::display::format(v, fmt, wb);
             let class = if date { 4 } else { 0 };
@@ -134,7 +150,8 @@ impl FieldItems {
         for it in &mut self.items {
             let raw = if it.formatted { Some(number_to_text(it.num).to_lowercase()) } else { None };
             it.rank = order.get(&it.text).or_else(|| raw.as_ref().and_then(|r| order.get(r))).copied();
-            it.caption = captions.get(&it.text).or_else(|| raw.as_ref().and_then(|r| captions.get(r))).map(|c| c.to_string());
+            it.caption =
+                captions.get(&it.text).or_else(|| raw.as_ref().and_then(|r| captions.get(r))).map(|c| c.to_string()).or_else(|| it.caption.take());
         }
     }
 }

@@ -845,7 +845,7 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Line or Area" => "Courbes ou aires",
         "Line with Markers" => "Courbes avec marqueurs",
         "Linear" => "Linéaire",
-        "Link to (web address, e-mail or Sheet!A1):" => "Lier à (adresse web, e-mail ou Sheet!A1) :",
+        "Link to (web address, e-mail or Sheet!A1):" => "Lier à (adresse web, e-mail ou Feuil1!A1) :",
         "Linked Cell" => "Cellule liée",
         "Link…" => "Lien…",
         "List" => "Liste",
@@ -2463,6 +2463,497 @@ pub(super) fn translate(text: &str) -> Option<&'static str> {
         "Percentile" => "Centile",
         "More Rules…" => "Autres règles…",
         // Conditional formatting: the formatting presets the rule editor offers.
+        "Formatting" => "Mise en forme",
+        "Totals" => "Totaux",
+        "Color Scale" => "Échelle de couleurs",
+        "Icon Set" => "Jeu d'icônes",
+        "Green Data Bars" => "Barres de données vertes",
+        "Blue-White-Red Scale" => "Échelle bleu-blanc-rouge",
+        "White-Green Scale" => "Échelle blanc-vert",
+        "Duplicate Values" => "Valeurs en double",
+        "% Total" => "% du total",
+        "Running Total" => "Total cumulé",
+        "By Column" => "Par colonne",
+        "By Row" => "Par ligne",
+        "Quick Analysis (Ctrl+Q)" => "Analyse rapide (Ctrl+Q)",
+        "Quick Analysis works on one block of cells; select a single contiguous range." => {
+            "L'analyse rapide porte sur un seul bloc de cellules : sélectionnez une plage continue."
+        }
+        "Select at least two cells to use Quick Analysis." => "Sélectionnez au moins deux cellules pour utiliser l'analyse rapide.",
+        "Advanced Filter" => "Filtre avancé",
+        "Show matching rows in place" => "Filtrer la liste sur place",
+        "Copy matching rows elsewhere" => "Copier vers un autre emplacement",
+        "List range:" => "Plages :",
+        "Criteria range (optional):" => "Zone de critères (facultatif) :",
+        "Copy to:" => "Copier dans :",
+        "Unique rows only" => "Extraction sans doublon",
+        "Text to Columns|Comma" => "Virgule",
+        "Paste Special|Add" => "Addition",
+        "Paste Data" => "Coller des données",
+        "Paste Data…" => "Coller des données…",
+        "Paste at:" => "Coller en :",
+        "Separator" => "Séparateur",
+        "Other separator:" => "Autre séparateur :",
+        "Other" => "Autre",
+        "The columns replace what is there." => "Les colonnes remplacent le contenu existant.",
+        "Import from Clipboard" => "Importer depuis le Presse-papiers",
+        "From Clipboard…" => "À partir du Presse-papiers…",
+        "From Clipboard" => "À partir du Presse-papiers",
+        "From Text/CSV…" => "À partir d'un fichier texte/CSV…",
+        "Start date:" => "Date de début :",
+        "Date:" => "Date :",
+        "Start time:" => "Heure de début :",
+        "End time:" => "Heure de fin :",
+        "Time:" => "Heure :",
+        "Minimum:" => "Minimum :",
+        "Value:" => "Valeur :",
+        "Draft quality" => "Qualité brouillon",
+        "Arrange Windows" => "Réorganiser les fenêtres",
+        "Tiled" => "Mosaïque",
+        "Cascade" => "Cascade",
+        "Windows of active workbook" => "Fenêtres du classeur actif",
+        "Row height (points):" => "Hauteur de ligne (points) :",
+        "Select locked cells" => "Sélectionner les cellules verrouillées",
+        "Select unlocked cells" => "Sélectionner les cellules déverrouillées",
+        "Insert columns" => "Insérer des colonnes",
+        "Delete columns" => "Supprimer des colonnes",
+        "'{file}' is reserved by its author. Enter the password to modify it, or open it read-only." => {
+            "« {file} » est réservé par son auteur. Entrez le mot de passe pour le modifier, ou ouvrez-le en lecture seule."
+        }
+        "Read Only" => "Lecture seule",
+        "Summary rows below detail" => "Lignes de synthèse sous les lignes de détail",
+        "Summary columns to right of detail" => "Colonnes de synthèse à droite des colonnes de détail",
+        "New range for the table:" => "Nouvelle plage du tableau :",
+        "Current array" => "Matrice en cours",
+        "Return to the original worksheet to create names, or cancel and choose another range." => {
+            "Revenez à la feuille d'origine pour créer les noms, ou annulez et choisissez une autre plage."
+        }
+        "Label edge options must be true or false." => "Les options de position des étiquettes doivent être vraies ou fausses.",
+        "Select an edge to create names." => "Sélectionnez au moins un bord pour créer des noms.",
+        "Select a valid range to create names." => "Sélectionnez une plage valide pour créer des noms.",
+        "Choose label edges that leave at least one data cell." => "Choisissez des bords qui laissent au moins une cellule de données.",
+        "Return to the original worksheet to apply page setup, or cancel and reopen Page Setup." => {
+            "Revenez à la feuille d'origine pour appliquer la mise en page, ou annulez et rouvrez Mise en page."
+        }
+        "Top row" => "Ligne du haut",
+        "Left column" => "Colonne de gauche",
+        "Bottom row" => "Ligne du bas",
+        "Right column" => "Colonne de droite",
+        "Visible sheets" => "Feuilles visibles",
+        "Named ranges and recent references" => "Plages nommées et références récentes",
+        "Reading direction" => "Sens de lecture",
+        "Context" => "Contexte",
+        "Left to right" => "De gauche à droite",
+        "Right to left" => "De droite à gauche",
+        "Regular" => "Normal",
+        "Function Arguments" => "Arguments de la fonction",
+        "This function takes no arguments." => "Cette fonction ne prend aucun argument.",
+        "Formula result =" => "Résultat =",
+        "Or select a category:" => "Ou sélectionnez une catégorie :",
+        "No functions match." => "Aucune fonction ne correspond.",
+        "Most Recently Used" => "Les dernières utilisées",
+        "Count Numbers" => "Compter les nombres",
+        "Text that Contains" => "Texte qui contient",
+        "A Date Occurring" => "Une date se produisant",
+        "Copy as Markdown Table" => "Copier comme tableau Markdown",
+        "Copied as Markdown" => "Copié au format Markdown",
+        "GridCraft can't read the clipboard here. Paste the text into a cell, then use Text to Columns." => {
+            "Le Presse-papiers n'est pas accessible ici. Collez le texte dans une cellule, puis utilisez Convertir."
+        }
+        "There's no text on the clipboard to import." => "Le Presse-papiers ne contient aucun texte à importer.",
+        "Check for\nUpdates…" => "Rechercher des\nmises à jour…",
+        "Look for a newer GridCraft release" => "Rechercher une version plus récente de GridCraft",
+        "Resize\nTable" => "Redimensionner\nle tableau",
+        "More Table Styles" => "Autres styles de tableau",
+        "Data Table: With Legend Keys" => "Table de données : avec symboles de légende",
+        "Data Table: No Legend Keys" => "Table de données : sans symboles de légende",
+        "Data Table: None" => "Table de données : aucune",
+        "Show Data Table" => "Afficher la table de données",
+        "Available for column, bar, line, area and compatible combo charts." => {
+            "Disponible pour les histogrammes, barres, courbes, aires et graphiques combinés compatibles."
+        }
+        "Show Legend Keys" => "Afficher les symboles de légende",
+        "Horizontal Borders" => "Bordures horizontales",
+        "Vertical Borders" => "Bordures verticales",
+        "100% Stacked Line" => "Courbes empilées 100 %",
+        "100% Stacked Line with Markers" => "Courbes empilées 100 % avec marques",
+        "Inside Horizontal Border" => "Bordure intérieure horizontale",
+        "Inside Vertical Border" => "Bordure intérieure verticale",
+        "Diagonal Down Border" => "Bordure diagonale vers le bas",
+        "Diagonal Up Border" => "Bordure diagonale vers le haut",
+        "¥ Chinese (PRC)" => "¥ Chinois (RPC)",
+        "₹ English (India)" => "₹ Anglais (Inde)",
+        "CHF German (Switzerland)" => "CHF Allemand (Suisse)",
+        "Rp Indonesian" => "Rp Indonésien",
+        "₩ Korean" => "₩ Coréen",
+        "R$ Portuguese (Brazil)" => "R$ Portugais (Brésil)",
+        "₽ Russian" => "₽ Russe",
+        "Insert an equation, or pick one from the gallery" => "Insérer une équation, ou en choisir une dans la galerie",
+        "New\nWindow" => "Nouvelle\nfenêtre",
+        "Arrange\nAll" => "Réorganiser\ntout",
+        "Switch\nWindows" => "Changer de\nfenêtre",
+        "Clear recent files" => "Effacer les fichiers récents",
+        "Options…" => "Options…",
+        "Save…" => "Enregistrer…",
+        "Pages" => "Pages",
+        "Print pages|to" => "à",
+        "Display options for this worksheet" => "Options d'affichage de cette feuille de calcul",
+        "Show page breaks" => "Afficher les sauts de page",
+        "Default column width for new workbooks (pixels)" => "Largeur de colonne par défaut des nouveaux classeurs (pixels)",
+        "Default column width must be a number from 0 to 1800 pixels." => "La largeur de colonne par défaut doit être un nombre de 0 à 1800 pixels.",
+        "Default zoom for new workbooks" => "Zoom par défaut des nouveaux classeurs",
+        "Default currency" => "Devise par défaut",
+        "Currency position" => "Position du symbole monétaire",
+        "Before number" => "Avant le nombre",
+        "After number" => "Après le nombre",
+        "Regional format" => "Format régional",
+        "What's New" => "Nouveautés",
+        "Click to copy" => "Cliquez pour copier",
+        "cell picture" => "image de cellule",
+        "Save Anyway" => "Enregistrer quand même",
+        "Save as GridCraft Workbook…" => "Enregistrer comme classeur GridCraft…",
+        "The scan stopped after 100,000 cell visits; some validated cells were not checked for invalid data." => {
+            "La recherche s'est arrêtée après 100 000 cellules ; certaines cellules n'ont pas été vérifiées."
+        }
+        "The sheet of the cell being edited was deleted, so the entry was discarded." => {
+            "La feuille de la cellule en cours de modification a été supprimée : la saisie est perdue."
+        }
+        "Sheet protection now hides the code of the cell being edited, so the entry was discarded." => {
+            "La protection de la feuille masque maintenant le code de la cellule modifiée : la saisie est perdue."
+        }
+        "The workbook this question was about is no longer in front, so nothing was saved." => {
+            "Le classeur concerné n'est plus au premier plan : rien n'a été enregistré."
+        }
+        "Labels in first row and first column" => "Intitulés en première ligne et première colonne",
+        "The input range holds column labels in its first row and sample labels in its first column." => {
+            "La plage d'entrée contient les intitulés de colonnes en première ligne et ceux des échantillons en première colonne."
+        }
+        "Rows per sample:" => "Lignes par échantillon :",
+        "Number of Variables:" => "Nombre de variables :",
+        "Number of Random Numbers:" => "Nombre de nombres aléatoires :",
+        "Distribution:" => "Distribution :",
+        "Bernoulli" => "Bernoulli",
+        "Binomial" => "Binomiale",
+        "Poisson" => "Poisson",
+        "Patterned" => "Modèle",
+        "Discrete" => "Discrète",
+        "Uniform" => "Uniforme",
+        "Random" => "Aléatoire",
+        "Mean:" => "Moyenne :",
+        "Standard deviation:" => "Écart-type :",
+        "p Value:" => "Valeur p :",
+        "Number of trials:" => "Nombre de tirages :",
+        "Lambda:" => "Lambda :",
+        "Each number is repeated, then the whole sequence; together they set how many values are written." => {
+            "Chaque nombre est répété, puis toute la séquence ; ensemble, ils fixent le nombre de valeurs écrites."
+        }
+        "From:" => "De :",
+        "In steps of:" => "Par pas de :",
+        "Repeating each number (times):" => "Répéter chaque nombre (fois) :",
+        "Repeating each sequence (times):" => "Répéter chaque séquence (fois) :",
+        "Value and Probability Input Range:" => "Plage d'entrée des valeurs et probabilités :",
+        "Between:" => "Entre :",
+        "And:" => "Et :",
+        "Random Seed (blank for a new sequence):" => "Valeur de départ (vide pour une nouvelle séquence) :",
+        "Sampling Method:" => "Méthode d'échantillonnage :",
+        "Periodic" => "Périodique",
+        "Number of Samples:" => "Nombre d'échantillons :",
+        "Period:" => "Période :",
+        "Inverse" => "Inverse",
+        "Variable 1 Variance (known):" => "Variance de la variable 1 (connue) :",
+        "Variable 2 Variance (known):" => "Variance de la variable 2 (connue) :",
+        "Max Evaluations:" => "Nombre maximal d'évaluations :",
+        "Integer Optimality (%):" => "Optimalité des entiers (%) :",
+        "Convergence:" => "Convergence :",
+        "Mutation Rate:" => "Taux de mutation :",
+        "Population Size:" => "Taille de la population :",
+        "Random Seed:" => "Valeur de départ aléatoire :",
+        "Maximum Generations without Improvement:" => "Nombre maximal de générations sans amélioration :",
+        "All Methods" => "Toutes les méthodes",
+        "Require Bounds on Variables" => "Exiger des limites sur les variables",
+        "Solver Options" => "Options du solveur",
+        "Needs an optimal or converged solution: Solver stopped before reaching one." => {
+            "Nécessite une solution optimale ou convergente : le Solveur s'est arrêté avant."
+        }
+        "Needs Simplex LP or GRG Nonlinear, a Max or Min objective and no integer constraints." => {
+            "Nécessite Simplex PL ou GRG non linéaire, un objectif Max ou Min et aucune contrainte de nombre entier."
+        }
+        "Text:" => "Texte :",
+        "Orientation:" => "Orientation :",
+        "Range:" => "Plage :",
+        "Description:" => "Description :",
+        "Create" => "Créer",
+        "Run" => "Exécuter",
+        "Overwrite" => "Remplacer",
+        "Shift Down" => "Décaler vers le bas",
+        "Shift Right" => "Décaler vers la droite",
+        "Run a macro" => "Exécuter une macro",
+        "Run a command" => "Exécuter une commande",
+        "Macro name:" => "Nom de la macro :",
+        "This workbook has no macros yet." => "Ce classeur ne contient pas encore de macro.",
+        "Run it on:" => "L'exécuter sur :",
+        "The selection when the button is pressed" => "La sélection au moment du clic",
+        "Always this range:" => "Toujours cette plage :",
+        "Output to (optional):" => "Résultat dans (facultatif) :",
+        "Command:" => "Commande :",
+        "Parameters (JSON):" => "Paramètres (JSON) :",
+        "Current value:" => "Valeur actuelle :",
+        "Minimum value:" => "Valeur minimale :",
+        "Maximum value:" => "Valeur maximale :",
+        "Incremental change:" => "Changement de pas :",
+        "Page change:" => "Changement de page :",
+        "Cell link:" => "Cellule liée :",
+        "Locked (when the sheet is protected)" => "Verrouillé (quand la feuille est protégée)",
+        "Print object" => "Imprimer l'objet",
+        "Format Control" => "Format de contrôle",
+        "Insert Control" => "Insérer un contrôle",
+        "Assign Action" => "Affecter une action",
+        "Choose a command." => "Choisissez une commande.",
+        "Type or choose a macro name." => "Tapez ou choisissez un nom de macro.",
+        "Type the range the macro always runs on." => "Tapez la plage sur laquelle la macro s'exécute toujours.",
+        "Run Macro" => "Exécuter la macro",
+        "Open the macro in the step editor" => "Ouvrir la macro dans l'éditeur d'étapes",
+        "Stop recording and save the macro" => "Arrêter l'enregistrement et garder la macro",
+        "Step Into" => "Pas à pas détaillé",
+        "Open the macro in the step editor and stop before its first step" => {
+            "Ouvrir la macro dans l'éditeur d'étapes et s'arrêter avant la première"
+        }
+        "Write a new macro with this name" => "Écrire une nouvelle macro avec ce nom",
+        "Delete Macro" => "Supprimer la macro",
+        "This workbook also has a VBA project. GridCraft keeps it when you save but does not run it." => {
+            "Ce classeur contient aussi un projet VBA. GridCraft le conserve à l'enregistrement mais ne l'exécute pas."
+        }
+        "Shortcut key:" => "Touche de raccourci :",
+        "Use a letter from A to Z." => "Utilisez une lettre de A à Z.",
+        "Use a letter from A to Z for the shortcut." => "Utilisez une lettre de A à Z pour le raccourci.",
+        "Macro Options" => "Options de macro",
+        "Record your actions as a macro" => "Enregistrer vos actions sous forme de macro",
+        "Record steps relative to the cells selected when recording starts, so the macro works on other data" => {
+            "Enregistrer les étapes par rapport aux cellules sélectionnées au départ, pour réutiliser la macro sur d'autres données"
+        }
+        "Write a macro step by step" => "Écrire une macro étape par étape",
+        "Run a macro on the selection" => "Exécuter une macro sur la sélection",
+        "No macros in this workbook" => "Aucune macro dans ce classeur",
+        "line chart" => "graphique en courbes",
+        "pie chart" => "graphique en secteurs",
+        "Add Sparklines" => "Ajouter des graphiques sparkline",
+        "Add Totals" => "Ajouter des totaux",
+        "Analyze Data" => "Analyser les données",
+        "Button (Form Control)" => "Bouton (contrôle de formulaire)",
+        "Scroll Bar (Form Control)" => "Barre de défilement (contrôle de formulaire)",
+        "Spin Button (Form Control)" => "Toupie (contrôle de formulaire)",
+        "Form Controls" => "Contrôles de formulaire",
+        "Controls" => "Contrôles",
+        "Changes" => "Modifications",
+        "Clear Comments" => "Effacer les commentaires",
+        "Collapse Field" => "Réduire le champ",
+        "Data Types" => "Types de données",
+        "Developer" => "Développeur",
+        "Export to PDF" => "Exporter en PDF",
+        "Fields" => "Champs",
+        "Fields, Items & Sets" => "Champs, éléments et jeux",
+        "From Web" => "À partir du web",
+        "Geography" => "Géographie",
+        "Insights" => "Informations",
+        "Language" => "Langue",
+        "List Macros" => "Lister les macros",
+        "Load Model" => "Charger le modèle",
+        "Save Model" => "Enregistrer le modèle",
+        "Maps" => "Cartes",
+        "Object" => "Objet",
+        "Region" => "Région",
+        "Relationships" => "Relations",
+        "Rename Macro" => "Renommer la macro",
+        "Save Macro" => "Enregistrer la macro",
+        "Screenshot" => "Capture",
+        "Show Changes" => "Afficher les modifications",
+        "Show Page Breaks" => "Afficher les sauts de page",
+        "Signature Line" => "Ligne de signature",
+        "Smart Lookup" => "Recherche intelligente",
+        "Stocks" => "Actions",
+        "Timeline" => "Chronologie",
+        "Translate" => "Traduire",
+        "View Gridlines" => "Afficher le quadrillage",
+        "View Headings" => "Afficher les en-têtes",
+        "Web Page" => "Page web",
+        "Default Accounting Currency" => "Devise comptable par défaut",
+        "Default Column Width for New Workbooks" => "Largeur de colonne par défaut des nouveaux classeurs",
+        "Default Zoom for New Workbooks" => "Zoom par défaut des nouveaux classeurs",
+        "Resize Chart Data" => "Redimensionner les données du graphique",
+        "A number, cell, range or expression to add. Text and logical values in ranges are skipped." => {
+            "Nombre, cellule, plage ou expression à additionner. Le texte et les valeurs logiques des plages sont ignorés."
+        }
+        "A number, cell or range to average. Text, logical values and blank cells in ranges are skipped." => {
+            "Nombre, cellule ou plage dont on calcule la moyenne. Le texte, les valeurs logiques et les cellules vides des plages sont ignorés."
+        }
+        "A number, cell or range among which to find the largest number." => "Nombre, cellule ou plage où chercher le plus grand nombre.",
+        "A number, cell or range among which to find the smallest number." => "Nombre, cellule ou plage où chercher le plus petit nombre.",
+        "A value, cell or range whose numbers are counted." => "Valeur, cellule ou plage dont on compte les nombres.",
+        "A value, cell or range whose non-blank entries are counted." => "Valeur, cellule ou plage dont on compte les entrées non vides.",
+        "The condition to check: any value or expression that is TRUE or FALSE." => {
+            "Condition à vérifier : toute valeur ou expression qui donne VRAI ou FAUX."
+        }
+        "The result when the condition is TRUE." => "Résultat quand la condition est VRAI.",
+        "The result when the condition is FALSE. Left out, IF returns FALSE." => {
+            "Résultat quand la condition est FAUX. Si cet argument est omis, SI renvoie FAUX."
+        }
+        "The value, reference or expression to check for an error." => "Valeur, référence ou expression où rechercher une erreur.",
+        "The result when the value is an error, such as #N/A, #VALUE! or #DIV/0!." => {
+            "Résultat quand la valeur est une erreur, comme #N/A, #VALEUR! ou #DIV/0!."
+        }
+        "The value, reference or expression to check for #N/A." => "Valeur, référence ou expression où rechercher #N/A.",
+        "The result when the value is #N/A." => "Résultat quand la valeur est #N/A.",
+        "A condition that is TRUE or FALSE; the first one that is TRUE gives the result." => {
+            "Condition qui donne VRAI ou FAUX ; la première qui est VRAI donne le résultat."
+        }
+        "The result when the condition before it is the first that is TRUE." => {
+            "Résultat quand la condition qui précède est la première à être VRAI."
+        }
+        "A condition, value or range that is TRUE or FALSE. AND is TRUE when all of them are." => {
+            "Condition, valeur ou plage qui donne VRAI ou FAUX. ET est VRAI quand elles le sont toutes."
+        }
+        "A condition, value or range that is TRUE or FALSE. OR is TRUE when any of them is." => {
+            "Condition, valeur ou plage qui donne VRAI ou FAUX. OU est VRAI quand l'une d'elles l'est."
+        }
+        "A value or expression that is TRUE or FALSE, to turn the other way round." => "Valeur ou expression qui donne VRAI ou FAUX, à inverser.",
+        "The value to find in the first column of the table." => "Valeur à trouver dans la première colonne du tableau.",
+        "The table to search, with the values looked up in its first column." => {
+            "Tableau où chercher ; les valeurs cherchées sont dans sa première colonne."
+        }
+        "Which column of the table to return a value from; its first column is 1." => {
+            "Numéro de la colonne du tableau qui contient la valeur à renvoyer ; la première porte le numéro 1."
+        }
+        "FALSE finds an exact match. TRUE or left out finds the closest smaller value, which needs the first column sorted ascending." => {
+            "FAUX cherche une correspondance exacte. VRAI ou omis cherche la valeur inférieure la plus proche : la première colonne doit être triée en ordre croissant."
+        }
+        "The value to find in the first row of the table." => "Valeur à trouver dans la première ligne du tableau.",
+        "The table to search, with the values looked up in its first row." => {
+            "Tableau où chercher ; les valeurs cherchées sont dans sa première ligne."
+        }
+        "Which row of the table to return a value from; its first row is 1." => {
+            "Numéro de la ligne du tableau qui contient la valeur à renvoyer ; la première porte le numéro 1."
+        }
+        "FALSE finds an exact match. TRUE or left out finds the closest smaller value, which needs the first row sorted ascending." => {
+            "FAUX cherche une correspondance exacte. VRAI ou omis cherche la valeur inférieure la plus proche : la première ligne doit être triée en ordre croissant."
+        }
+        "The value to search for." => "Valeur à rechercher.",
+        "The row, column or array to search." => "Ligne, colonne ou matrice où chercher.",
+        "The range or array to return a value from, as long as the lookup array." => {
+            "Plage ou matrice d'où vient la valeur renvoyée, de même longueur que la matrice de recherche."
+        }
+        "What to return when nothing matches. Left out, the result is #N/A." => {
+            "Ce qu'il faut renvoyer quand rien ne correspond. Si cet argument est omis, le résultat est #N/A."
+        }
+        "0 or left out: exact match. -1: exact match or the next smaller value. 1: exact match or the next larger value. 2: wildcards *, ? and ~." => {
+            "0 ou omis : correspondance exacte. -1 : exacte ou valeur inférieure suivante. 1 : exacte ou valeur supérieure suivante. 2 : caractères génériques *, ? et ~."
+        }
+        "1 or left out: first to last. -1: last to first. 2: binary search of ascending values. -2: binary search of descending values." => {
+            "1 ou omis : du premier au dernier. -1 : du dernier au premier. 2 : recherche binaire sur des valeurs croissantes. -2 : recherche binaire sur des valeurs décroissantes."
+        }
+        "The value to find." => "Valeur à trouver.",
+        "The single row or column to search." => "Ligne ou colonne unique où chercher.",
+        "1 or left out: the largest value up to the lookup value (sorted ascending). 0: an exact match. -1: the smallest value from the lookup value up (sorted descending)." => {
+            "1 ou omis : la plus grande valeur inférieure ou égale (tri croissant). 0 : correspondance exacte. -1 : la plus petite valeur supérieure ou égale (tri décroissant)."
+        }
+        "The range or array to take a value from." => "Plage ou matrice d'où vient la valeur.",
+        "Which row to return, counting from 1; 0 returns the whole column." => {
+            "Numéro de la ligne à renvoyer, à partir de 1 ; 0 renvoie toute la colonne."
+        }
+        "Which column to return, counting from 1; 0 returns the whole row." => {
+            "Numéro de la colonne à renvoyer, à partir de 1 ; 0 renvoie toute la ligne."
+        }
+        "For a reference made of several areas, which area to use; the first is 1." => {
+            "Pour une référence à plusieurs zones, numéro de la zone à utiliser ; la première est 1."
+        }
+        "Which value to return, counting from 1." => "Rang de la valeur à renvoyer, à partir de 1.",
+        "A value, reference or expression to choose from." => "Valeur, référence ou expression parmi lesquelles choisir.",
+        "The cells to count in." => "Cellules à compter.",
+        "The condition a cell must meet: a number, an expression or text, such as 32, \">32\", B4 or \"apples\"." => {
+            "Condition que la cellule doit remplir : un nombre, une expression ou un texte, comme 32, \">32\", B4 ou \"pommes\"."
+        }
+        "A range whose cells are tested against the criteria that follows it." => "Plage dont les cellules sont comparées au critère qui suit.",
+        "The cells tested against the criteria." => "Cellules comparées au critère.",
+        "The cells to add. Left out, the cells of the range are added." => {
+            "Cellules à additionner. Si cet argument est omis, ce sont celles de la plage."
+        }
+        "The cells to add." => "Cellules à additionner.",
+        "The cells to average. Left out, the cells of the range are averaged." => {
+            "Cellules dont on calcule la moyenne. Si cet argument est omis, ce sont celles de la plage."
+        }
+        "The cells to average." => "Cellules dont on calcule la moyenne.",
+        "The number to round." => "Nombre à arrondir.",
+        "How many decimal places to round to: 0 rounds to a whole number, a negative number to tens, hundreds and so on." => {
+            "Nombre de décimales : 0 arrondit à l'entier, un nombre négatif arrondit à la dizaine, à la centaine, etc."
+        }
+        "The number to round away from zero." => "Nombre à arrondir en s'éloignant de zéro.",
+        "The number to round toward zero." => "Nombre à arrondir en se rapprochant de zéro.",
+        "The number, date or time to format." => "Nombre, date ou heure à mettre en forme.",
+        "A number format as text, such as \"0.00\", \"#,##0\" or \"yyyy-mm-dd\"." => {
+            "Format de nombre écrit comme un texte, entre guillemets, par exemple \"0\" ou \"0%\"."
+        }
+        "The year. A year from 0 to 1899 is counted from 1900." => "Année. Une année de 0 à 1899 se compte à partir de 1900.",
+        "The month, 1 to 12. Months beyond that carry into the years after or before." => {
+            "Mois, de 1 à 12. Au-delà, on passe aux années suivantes ou précédentes."
+        }
+        "The day of the month. Days beyond the month carry into the months after or before." => {
+            "Jour du mois. Au-delà, on passe aux mois suivants ou précédents."
+        }
+        "A text, number, cell or range to join." => "Texte, nombre, cellule ou plage à assembler.",
+        "A text, number or cell to join." => "Texte, nombre ou cellule à assembler.",
+        "The text put between the joined values; it may be empty." => "Texte placé entre les valeurs assemblées ; il peut être vide.",
+        "TRUE leaves empty cells out; FALSE joins them too." => "VRAI ignore les cellules vides ; FAUX les assemble aussi.",
+        "The text to take characters from." => "Texte dont on extrait des caractères.",
+        "How many characters to take from the start. Left out, 1." => "Nombre de caractères à prendre au début. Si cet argument est omis, 1.",
+        "How many characters to take from the end. Left out, 1." => "Nombre de caractères à prendre à la fin. Si cet argument est omis, 1.",
+        "The position of the first character to take; the text starts at 1." => "Position du premier caractère à prendre ; le texte commence à 1.",
+        "How many characters to take." => "Nombre de caractères à prendre.",
+        "The text whose characters are counted." => "Texte dont on compte les caractères.",
+        "The text to remove extra spaces from." => "Texte dont on supprime les espaces en trop.",
+        "A range or array whose items are multiplied with those of the others at the same position, then added." => {
+            "Plage ou matrice dont les éléments sont multipliés par ceux des autres à la même position, puis additionnés."
+        }
+        "Overwrite them, or move the data out of the way?" => "Faut-il remplacer ces cellules, ou décaler les données ?",
+        "Page 1" => "Page 1",
+        "&CPage &P" => "&CPage &P",
+        "Page 1 of ?" => "Page 1 sur ?",
+        "&CPage &P of &N" => "&CPage &P sur &N",
+        "Debugging “{name}”" => "Débogage de « {name} »",
+        "step" => "étape",
+        "steps" => "étapes",
+        "Do you want to delete script “{name}”?" => "Voulez-vous supprimer le script « {name} » ?",
+        "Do you want to delete macro “{name}”?" => "Voulez-vous supprimer la macro « {name} » ?",
+        "Edit cells on double-click" => "Modifier les cellules par double-clic",
+        "The button is gone, so nothing ran." => "Le bouton n'existe plus : rien n'a été exécuté.",
+        "The control is gone." => "Le contrôle n'existe plus.",
+        "report|:" => " :",
+        "report|None" => "Rien à signaler",
+        "report|sheet" => "Feuille",
+        "report|workbook" => "Classeur",
+        "report|sheets" => "Feuilles",
+        "report|name" => "Nom",
+        "report|names" => "Noms définis",
+        "report|endOfSheet" => "Dernière cellule",
+        "report|cellsWithData" => "Cellules avec données",
+        "report|tables" => "Tableaux",
+        "report|formulas" => "Formules",
+        "report|charts" => "Graphiques",
+        "report|comments" => "Commentaires",
+        "report|errors" => "Erreurs",
+        "report|circular" => "Références circulaires",
+        "report|formula" => "Formule",
+        "report|steps" => "Étapes",
+        "report|result" => "Résultat",
+        "report|Missing alternative text" => "Texte de remplacement absent",
+        "report|Merged cells" => "Cellules fusionnées",
+        "report|Default sheet name" => "Nom de feuille par défaut",
+        "<avg" => "<moy",
+        "avg" => "moy",
+        "Anova: Two-Factor With Replication" => "Analyse de variance : deux facteurs avec répétition d'expérience",
+        "Anova: Two-Factor Without Replication" => "Analyse de variance : deux facteurs sans répétition d'expérience",
+        "Fourier Analysis" => "Analyse de Fourier",
+        "Random Number Generation" => "Génération de nombres aléatoires",
+        "Sampling" => "Échantillonnage",
+        "z-Test: Two Sample for Means" => "Test de la différence significative minimale",
         _ => return None,
     })
 }
@@ -2871,4 +3362,7 @@ pub(super) const ERROR_TEMPLATES: &[(&str, &str)] = &[
     ),
     ("The picture on the clipboard can't be pasted: {e}", "L'image du Presse-papiers ne peut pas être collée : {e}"),
     ("{n} additional import warnings.", "{n} autres avertissements d'import."),
+    ("{label} must be a whole number from 0 to {max}.", "« {label} » doit être un nombre entier de 0 à {max}."),
+    ("Current value must be between {min} and {max}.", "La valeur actuelle doit être comprise entre {min} et {max}."),
+    ("The parameters aren't valid JSON: {e}", "Les paramètres ne sont pas du JSON valide : {e}"),
 ];

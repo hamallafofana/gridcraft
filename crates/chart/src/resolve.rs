@@ -2,9 +2,10 @@
 
 use gridcraft_calc::evaluate;
 use gridcraft_core::{CellRef, MAX_COLS, MAX_ROWS, RangeRef, Value, category_levels, number_to_text};
-use gridcraft_model::{Chart, ChartKind, Theme, Workbook, style::apply_tint};
+use gridcraft_model::{Chart, ChartKind, Theme, Trendline, Workbook, style::apply_tint};
 use gridcraft_numfmt::{NumberFormat, format_value};
 
+use crate::trend::auto_name;
 use crate::{ChartData, Rgba, SeriesData, TrendlineData};
 
 /// Cap on points per series (keeps whole-column references from exploding).
@@ -604,7 +605,12 @@ pub fn resolve(wb: &Workbook, sheet: usize, chart: &Chart) -> ChartData {
     let mut category_levels = Vec::new();
     for (i, s) in chart.series.iter().take(MAX_SERIES).enumerate() {
         let values = nums(wb, sheet, &s.values, limit);
-        let name = s.name.as_deref().map(|n| series_name(wb, sheet, n)).filter(|n| !n.is_empty()).unwrap_or_else(|| format!("Series{}", i + 1));
+        let name = s
+            .name
+            .as_deref()
+            .map(|n| series_name(wb, sheet, n))
+            .filter(|n| !n.is_empty())
+            .unwrap_or_else(|| format!("{}{}", wb.region.captions().series, i + 1));
         let color = s
             .color
             .as_ref()
@@ -635,7 +641,7 @@ pub fn resolve(wb: &Workbook, sheet: usize, chart: &Chart) -> ChartData {
             .iter()
             .take(trend_left)
             .map(|t| TrendlineData {
-                spec: t.clone(),
+                spec: Trendline { name: t.name.clone().or_else(|| Some(auto_name(wb.region.captions(), t.kind, &name))), ..t.clone() },
                 color: t.color.as_ref().and_then(|c| c.resolve(&wb.theme)).map(|[r, g, b]| [r, g, b, 0xFF]).unwrap_or(color),
             })
             .collect::<Vec<_>>();
