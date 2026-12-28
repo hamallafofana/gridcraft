@@ -99,6 +99,7 @@ pub(crate) fn web_ui_fonts_with(
 #[cfg(target_arch = "wasm32")]
 fn web_ui_fonts(language: crate::i18n::Language, fetcher: Option<Arc<dyn FontFetcher>>) -> UiFonts<'static> {
     static EMBEDDED: OnceLock<Vec<craft_fonts_build::EmbeddedFace>> = OnceLock::new();
+    crate::theme::bind_web_roles();
     let embedded = EMBEDDED.get_or_init(crate::theme::craft_embedded_faces);
     let fonts = web_ui_fonts_with(language, embedded, crate::theme::SERVED_FONTS);
     match fetcher {

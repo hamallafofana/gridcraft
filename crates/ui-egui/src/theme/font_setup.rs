@@ -564,6 +564,32 @@ pub(super) fn font_definitions_impl(
     fonts
 }
 
+/// What a role's cells are drawn without a face for in the web build, as (bold, slant): a built-in
+/// cell role's own bold or italic, drawn in the regular cell face, and every weight and slant of the
+/// serif and monospace roles, which cells in such fonts (Times New Roman, Consolas) are drawn in
+/// whatever their style.
+#[cfg(any(target_arch = "wasm32", test))]
+fn imitated_on_the_web(role: &str) -> (bool, bool) {
+    match role {
+        SERIF | MONO => (true, true),
+        _ if role.starts_with("cell-") => (role.contains("bold"), role.contains("italic")),
+        _ => (false, false),
+    }
+}
+
+/// Records the roles the web font stack binds. That stack (`framework::web_ui_fonts_with`) reads no
+/// system face and never goes through [`font_definitions_impl`], so the bold and italic faces its
+/// cell roles lack are marked here, and the grid thickens and slants their text instead.
+#[cfg(any(target_arch = "wasm32", test))]
+pub(crate) fn bind_web_roles() {
+    let roles = [UI, UI_BOLD, CELL, CELL_BOLD, CELL_ITALIC, CELL_BOLD_ITALIC, SERIF, MONO, MATH, MATH_ITALIC, MATH_BOLD];
+    for role in roles {
+        let (bold, slant) = imitated_on_the_web(role);
+        crate::fonts::imitate_style(role, bold, slant);
+    }
+    crate::fonts::set_bound(roles.map(String::from));
+}
+
 /// Builds one role family's chain: the loaded system face (or its role fallback), egui's bundled
 /// proportional/monospace base, Hack's symbols, then the script fallbacks. Keys without font data
 /// are dropped, as before.
@@ -698,6 +724,23 @@ mod font_binding_tests {
         let FontFamily::Name(fallback) = cell_family("Ubuntu", false, true) else { panic!("should name a family") };
         assert!(crate::fonts::is_bound(&fallback), "the fallback is a bound role");
         crate::fonts::set_bound(always_bound());
+    }
+
+    /// In the web build a bold or italic cell in a serif or monospace font is drawn in the role
+    /// that font buckets to, which has no bold or italic face there: it is thickened and slanted,
+    /// as a bold or italic cell in the built-in cell roles is.
+    #[test]
+    fn a_serif_or_monospace_cell_without_its_faces_is_imitated() {
+        let _g = crate::fonts::TEST_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+        bind_web_roles();
+        for name in ["Times New Roman", "Georgia", "Consolas", "Courier New", "Calibri"] {
+            assert!(crate::fonts::is_emboldened(name, false) && crate::fonts::is_emboldened(name, true), "bold {name}");
+            assert!(crate::fonts::is_slanted(name, false) && crate::fonts::is_slanted(name, true), "italic {name}");
+        }
+        assert_eq!(imitated_on_the_web(UI_BOLD), (false, false), "the interface's roles aren't cells");
+        for role in always_bound() {
+            crate::fonts::imitate_style(&role, false, false);
+        }
     }
 
     #[test]
